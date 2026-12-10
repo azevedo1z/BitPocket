@@ -1,7 +1,5 @@
-/// How a file changed in a pull request (diffstat).
 enum FileChange { added, modified, removed, renamed }
 
-/// A file of the diffstat; its diff is fetched only when shown (S3).
 final class DiffFile {
   const new({
     required this.change,
@@ -17,16 +15,13 @@ final class DiffFile {
   final int linesAdded;
   final int linesRemoved;
 
-  /// The path the diff endpoint and inline comments use.
   String get path => newPath ?? oldPath!;
 
   int get changedLines => linesAdded + linesRemoved;
 
-  /// Above [tooLargeThreshold] the app sends the user to the browser.
   bool get isTooLarge => changedLines > tooLargeThreshold;
 }
 
-/// Changed lines above which a file's diff is not loaded (Findings F6).
 const tooLargeThreshold = 2000;
 
 enum DiffLineKind { added, removed, context }
@@ -37,22 +32,18 @@ final class DiffLine {
   final DiffLineKind kind;
   final String text;
 
-  /// Line number in the old file; null for added lines.
   final int? oldLine;
 
-  /// Line number in the new file; null for removed lines.
   final int? newLine;
 }
 
 final class DiffHunk {
   const new(this.header, this.lines);
 
-  /// The `@@ -a,b +c,d @@` line, shown as a separator.
   final String header;
   final List<DiffLine> lines;
 }
 
-/// One file's parsed unified diff.
 sealed class FileDiff {
   const new();
 }
@@ -69,7 +60,6 @@ final class BinaryDiff extends FileDiff {
 
 final _hunkHeader = RegExp(r'^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@');
 
-/// Parses the unified diff of a single file (`git diff` format).
 FileDiff parseFileDiff(String text) {
   final hunks = <DiffHunk>[];
   String? header;
@@ -82,7 +72,6 @@ FileDiff parseFileDiff(String text) {
   }
 
   for (final line in text.split('\n')) {
-    // A file stored with CRLF endings keeps its carriage returns.
     final raw = line.endsWith('\r') ? line.substring(0, line.length - 1) : line;
     final start = _hunkHeader.firstMatch(raw);
     if (start != null) {
@@ -115,7 +104,6 @@ FileDiff parseFileDiff(String text) {
         ),
       );
     }
-    // `\ No newline at end of file` and trailing empty lines carry no code.
   }
   closeHunk();
   return TextDiff(hunks);

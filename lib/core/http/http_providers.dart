@@ -8,8 +8,6 @@ import 'package:bitpocket/core/logging/logging_providers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The transport under `Dio`; null means the platform default. Tests
-/// override it with a fake.
 final httpClientAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
 
 final coordinatorFactoryProvider = Provider<CoordinatorFactory>((ref) {
@@ -24,8 +22,6 @@ final coordinatorFactoryProvider = Provider<CoordinatorFactory>((ref) {
   );
 });
 
-/// The signed-in account's coordinator. Rebuilt per account; disposing it
-/// (logout, 401) cancels everything in flight (D-1).
 final requestCoordinatorProvider = Provider<RequestCoordinator>((ref) {
   final credentials = ref.watch(
     sessionProvider.select((session) => session.value?.credentials),

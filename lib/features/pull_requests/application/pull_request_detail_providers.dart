@@ -16,7 +16,6 @@ typedef _Action = Future<void> Function(
   int,
 );
 
-/// A pull request: its repository and id.
 typedef PullRequestKey = (RepositoryRef, int);
 
 final FutureProviderFamily<PullRequestDetail, PullRequestKey>
@@ -33,7 +32,6 @@ pullRequestActivityProvider = FutureProvider.autoDispose
           ref.watch(pullRequestRepositoryProvider).activity(key.$1, key.$2),
     );
 
-/// Loaded when the merge dialog opens, never before (D3).
 final FutureProviderFamily<MergeOptions, (RepositoryRef, String)>
 mergeOptionsProvider = FutureProvider.autoDispose
     .family<MergeOptions, (RepositoryRef, String)>(
@@ -46,7 +44,6 @@ final AsyncNotifierProviderFamily<PullRequestActions, void, PullRequestKey>
 pullRequestActionsProvider = AsyncNotifierProvider.autoDispose
     .family<PullRequestActions, void, PullRequestKey>(PullRequestActions.new);
 
-/// Review actions on one pull request (see [SerialPullRequestAction]).
 class PullRequestActions extends AsyncNotifier<void>
     with SerialPullRequestAction {
   new(this.pullRequest);
@@ -57,18 +54,18 @@ class PullRequestActions extends AsyncNotifier<void>
   @override
   void build() {}
 
-  Future<void> approve() =>
+  Future<bool> approve() =>
       _review(ReviewState.approved, (r, ref, id) => r.approve(ref, id));
 
-  Future<void> unapprove() =>
+  Future<bool> unapprove() =>
       _review(ReviewState.none, (r, ref, id) => r.unapprove(ref, id));
 
-  Future<void> requestChanges() => _review(
+  Future<bool> requestChanges() => _review(
     ReviewState.changesRequested,
     (r, ref, id) => r.requestChanges(ref, id),
   );
 
-  Future<void> removeChangeRequest() =>
+  Future<bool> removeChangeRequest() =>
       _review(ReviewState.none, (r, ref, id) => r.removeChangeRequest(ref, id));
 
   Future<void> decline() => _close((r, ref, id) => r.decline(ref, id));
@@ -76,31 +73,30 @@ class PullRequestActions extends AsyncNotifier<void>
   Future<void> merge(MergeStrategy strategy) =>
       _close((r, ref, id) => r.merge(ref, id, strategy));
 
-  Future<void> _review(ReviewState state, _Action action) async {
-    final me = ref.read(sessionProvider).value?.account.uuid;
+  Future<bool> _review(ReviewState state, _Action action) {
+    final me = ref.read(sessionProvider).value?.account;
     final (repository, id) = pullRequest;
-    await _run(action, [
+    return _run(action, [
       if (me != null)
         ReviewChanged(
           repository: repository,
           id: id,
-          userUuid: me,
+          user: UserRef(uuid: me.uuid, displayName: me.displayName),
           state: state,
         ),
     ]);
   }
 
-  Future<void> _close(_Action action) {
+  Future<bool> _close(_Action action) {
     final (repository, id) = pullRequest;
     return _run(action, [PullRequestClosed(repository: repository, id: id)]);
   }
 
-  /// Publishes [changes] once [action] succeeds, even if this screen was
-  /// left meanwhile: the lists behind it are still on screen.
-  Future<void> _run(_Action action, List<PullRequestChange> changes) async {
+  Future<bool> _run(_Action action, List<PullRequestChange> changes) async {
     final published = ref.read(pullRequestChangesProvider.notifier);
-    if (!await runAction(action)) return;
+    if (!await runAction(action)) return false;
     changes.forEach(published.publish);
+    return true;
   }
 
   @override

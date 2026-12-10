@@ -97,7 +97,7 @@ def variety(kind, values):
         if v not in picked: picked.append(v)
     ids = [id(v) for v in picked[:max(limit, len(seen))]]
     kept = [v for v in values if id(v) in ids]
-    if kind == "comments":  # keep the parents of kept replies
+    if kind == "comments":
         have = {v["id"] for v in kept}
         kept += [v for v in values if v["id"] in {k["parent"]["id"] for k in kept if "parent" in k} - have]
         kept.sort(key=lambda v: values.index(v))
@@ -109,7 +109,7 @@ for entry in NAMES:
     p = os.path.join(RAW, src + ".json")
     if not os.path.exists(p): continue
     data = json.load(open(p, encoding="utf-8"))
-    if dst == "user": data["links"] = {}  # personal URLs the app never reads
+    if dst == "user": data["links"] = {}
     kind = dst.split("_")[0] if dst.split("_")[0] in LIMIT else dst
     if isinstance(data.get("values"), list) and kind in LIMIT:
         trimmed = variety(kind, data["values"])

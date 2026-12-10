@@ -67,15 +67,6 @@ abstract class HrefDto with _$HrefDto {
 }
 
 @freezed
-abstract class PullRequestLinksDto with _$PullRequestLinksDto {
-  const factory({required HrefDto html}) = _PullRequestLinksDto;
-
-  factory fromJson(Map<String, dynamic> json) =>
-      _$PullRequestLinksDtoFromJson(json);
-}
-
-/// `GET .../pullrequests/{id}` trimmed by [pullRequestDetailFields].
-@freezed
 abstract class PullRequestDetailDto with _$PullRequestDetailDto {
   const factory({
     required int id,
@@ -85,7 +76,6 @@ abstract class PullRequestDetailDto with _$PullRequestDetailDto {
     required UserRefDto author,
     required DetailEndpointDto source,
     required DetailEndpointDto destination,
-    required PullRequestLinksDto links,
     @Default('') String description,
     @Default([]) List<DetailParticipantDto> participants,
     RenderedDto? rendered,
@@ -97,13 +87,14 @@ abstract class PullRequestDetailDto with _$PullRequestDetailDto {
 
 const pullRequestDetailFields =
     'id,title,description,state,updated_on,'
-    'author.uuid,author.display_name,'
+    'author.uuid,author.display_name,author.links.avatar.href,'
     'source.branch.name,destination.branch.name,'
     'source.commit.hash,destination.commit.hash,'
     'destination.repository.full_name,'
     'participants.user.uuid,participants.user.display_name,'
+    'participants.user.links.avatar.href,'
     'participants.role,participants.state,'
-    'links.html.href,rendered.title.html,rendered.description.html';
+    'rendered.title.html,rendered.description.html';
 
 final _href = RegExp('href="([^"]+)"');
 
@@ -136,8 +127,6 @@ extension PullRequestDetailDtoMapper on PullRequestDetailDto {
       destinationCommit: destination.commit.hash,
       updatedOn: updatedOn,
       reviewers: [
-        // Listed reviewers, plus anyone who reviewed without being listed
-        // (Bitbucket then reports the role PARTICIPANT with a state).
         for (final participant in participants)
           if (participant.role == 'REVIEWER' || participant.state != null)
             Reviewer(
@@ -150,15 +139,12 @@ extension PullRequestDetailDtoMapper on PullRequestDetailDto {
         source.branch.name,
         description,
       ], jiraLinks),
-      webUrl: Uri.parse(links.html.href),
     );
   }
 }
 
 String _unescape(String attribute) => attribute.replaceAll('&amp;', '&');
 
-/// One item of `GET .../pullrequests/{id}/activity`: exactly one of the
-/// fields is set.
 @freezed
 abstract class ActivityDto with _$ActivityDto {
   const factory({
@@ -223,7 +209,6 @@ const activityFields =
     'values.update.author.display_name,values.update.date';
 
 extension ActivityDtoMapper on ActivityDto {
-  /// Null for activity kinds the app does not show.
   ActivityEntry? toEntity() => switch (this) {
     ActivityDto(comment: final c?) => CommentActivity(
       c.user.displayName,
@@ -246,7 +231,6 @@ extension ActivityDtoMapper on ActivityDto {
   };
 }
 
-/// `GET .../refs/branches/{name}`: what the branch allows for merges.
 @freezed
 abstract class BranchMergeDto with _$BranchMergeDto {
   const factory({

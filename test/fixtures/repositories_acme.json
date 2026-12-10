@@ -1,5 +1,5 @@
 {
-  "next": "https://api.bitbucket.org/2.0/repositories/acme?fields=next%2Cvalues.name%2Cvalues.full_name%2Cvalues.workspace.name&page=2&pagelen=100",
+  "next": "https://api.bitbucket.org/2.0/repositories/acme?fields=next%2Cvalues.name%2Cvalues.full_name%2Cvalues.workspace.name%2Cvalues.links.avatar.href&page=2&pagelen=100",
   "values": [
     {
       "name": "Web App",

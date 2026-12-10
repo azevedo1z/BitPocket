@@ -6,7 +6,6 @@ import 'package:bitpocket/features/pipelines/presentation/pipeline_runs_tab.dart
 import 'package:bitpocket/features/pull_requests/presentation/open_pull_requests_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A repository with its four tabs; the bottom bar stays visible (U2).
 class RepoScreen extends StatefulWidget {
   const new({required this.route, super.key});
 
@@ -24,8 +23,6 @@ class _RepoScreenState extends State<RepoScreen>
     vsync: this,
   );
 
-  /// The route can change under the screen: choosing a branch goes to the
-  /// Commits tab of the same repository.
   @override
   void didUpdateWidget(RepoScreen oldWidget) {
     super.didUpdateWidget(oldWidget);

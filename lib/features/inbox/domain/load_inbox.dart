@@ -5,16 +5,11 @@ import 'package:bitpocket/features/inbox/domain/inbox.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_repository.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 
-/// Runs the Inbox queries in parallel and reports a snapshot each time one
-/// finishes, so results show as they arrive and failures stay per source.
 class LoadInbox {
   const new(this._pullRequests);
 
   final PullRequestRepository _pullRequests;
 
-  /// Loads [sources] for [userUuid], merging into [previous] (a retry keeps
-  /// what already loaded). Every query is started at once; the request
-  /// coordinator caps how many run.
   Stream<InboxSnapshot> call(
     List<InboxSource> sources, {
     required String userUuid,

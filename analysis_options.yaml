@@ -10,6 +10,4 @@ analyzer:
 
 linter:
   rules:
-    # An app, not a library: mandated doc comments on every public member
-    # would mostly restate names (Clean Code, redundant comments).
     public_member_api_docs: false

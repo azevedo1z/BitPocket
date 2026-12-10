@@ -1,8 +1,6 @@
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Asks for a comment's text; null when cancelled. Send stays disabled
-/// while the text is blank.
 Future<String?> showCommentComposer(
   BuildContext context, {
   required String title,

@@ -32,7 +32,7 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
         'state': 'OPEN',
         'pagelen': _pageLength,
         'sort': '-updated_on',
-        'fields': pullRequestSummaryFields,
+        'fields': pullRequestReviewFields,
       });
 
   @override
@@ -40,7 +40,6 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
     RepositoryRef repository, {
     required String userUuid,
   }) => _list('${repositoryPath(repository)}/pullrequests', {
-    // With `q`, the `state` parameter is ignored: the state goes in `q` (F4).
     'q': 'state="OPEN" AND reviewers.uuid="$userUuid"',
     'pagelen': _pageLength,
     'fields': pullRequestReviewFields,
@@ -116,8 +115,6 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
   Future<void> decline(RepositoryRef repository, int id) =>
       _coordinator.postJson('${_pullRequestPath(repository, id)}/decline');
 
-  /// A `202` (merge still running on the server) also counts as accepted;
-  /// the screen reloads the pull request either way.
   @override
   Future<void> merge(
     RepositoryRef repository,
@@ -160,8 +157,6 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
         ),
       );
 
-  /// [endpoint] is `diff` or `diffstat`: under the pull request, or of the
-  /// repository with the commit as the spec.
   static String _diffPath(DiffSource source, String endpoint) =>
       switch (source) {
         PullRequestDiff(:final repository, :final id) =>

@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/platform/link_launcher.dart';
+import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +27,6 @@ void main() {
 
   Finder rich(String text) => find.text(text, findRichText: true);
 
-  /// The style of the span that shows [text].
   TextStyle? styleOf(WidgetTester tester, String text) {
     TextStyle? found;
     for (final widget in tester.widgetList<RichText>(find.byType(RichText))) {
@@ -89,7 +89,7 @@ void main() {
     );
 
     expect(rich('Call a < b && c then:'), findsOneWidget);
-    expect(styleOf(tester, 'a < b && c')?.fontFamily, 'monospace');
+    expect(styleOf(tester, 'a < b && c')?.fontFamily, AppFonts.monoFamily);
     expect(find.text('final x = <int>[];'), findsOneWidget);
   });
 

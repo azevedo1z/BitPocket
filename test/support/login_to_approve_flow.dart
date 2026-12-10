@@ -27,14 +27,12 @@ void _serveAccountWithOnePullRequest(FakeBitbucketAdapter adapter) {
     ..onJson('GET', pullRequestUrl(_repo, 42), fixture('pullrequest_detail'))
     ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', diffstatUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('POST', pullRequestActionUrl(_repo, 42, 'approve'), {
       'approved': true,
     });
 }
 
-/// Signs in, finds the pull request in the Inbox, opens it and approves it,
-/// all against the fake API. Shared by the widget test (CI) and the
-/// integration test (emulator).
 Future<void> loginToApprove(WidgetTester tester) async {
   final app = await AppHarness.pump(
     tester,
@@ -44,6 +42,7 @@ Future<void> loginToApprove(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField).at(0), 'reviewer@example.com');
   await tester.enterText(find.byType(TextField).at(1), 'test-token-not-real');
   await tester.pump();
+  await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign in'));
   await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
   await tester.pumpAndSettle();
 

@@ -24,8 +24,6 @@ import 'package:re_highlight/re_highlight.dart';
 import 'package:re_highlight/styles/atom-one-dark.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
 
-/// Syntax highlighting of diff lines (S2). Only the languages BitPocket maps
-/// are registered, so start-up does not parse all 200 grammars.
 class CodeHighlighter {
   new() : _highlight = Highlight()..registerLanguages(_languages);
 
@@ -86,14 +84,12 @@ class CodeHighlighter {
 
   final Highlight _highlight;
 
-  /// The grammar for [path] by extension, or null for plain text.
   static String? languageFor(String path) {
     final name = path.split('/').last;
     final dot = name.lastIndexOf('.');
     return dot < 0 ? null : _byExtension[name.substring(dot + 1).toLowerCase()];
   }
 
-  /// One line, highlighted on its own (a diff shows fragments of a file).
   TextSpan line(
     String code,
     String? language, {

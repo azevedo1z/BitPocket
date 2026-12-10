@@ -1,16 +1,12 @@
 import 'dart:async';
 
 import 'package:bitpocket/core/platform/link_launcher.dart';
+import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
-/// Renders Markdown as Bitbucket users write it in descriptions and
-/// comments: paragraphs, headings, emphasis, code, links, lists (with task
-/// boxes), quotes, code blocks, rules and tables. Raw HTML shows as text.
-///
-/// The text is parsed once, not on every build.
 class MarkdownText extends ConsumerStatefulWidget {
   const new(this.data, {super.key});
 
@@ -26,7 +22,6 @@ class _MarkdownTextState extends ConsumerState<MarkdownText> {
 
   static List<md.Node> _parse(String data) => md.Document(
     extensionSet: md.ExtensionSet.gitHubFlavored,
-    // Nothing here is rendered as HTML, so `<` and `&` stay as written.
     encodeHtml: false,
   ).parse(data);
 
@@ -58,7 +53,6 @@ class _MarkdownTextState extends ConsumerState<MarkdownText> {
 
   @override
   Widget build(BuildContext context) {
-    // Every build makes new spans, so the recognizers of the last one go.
     _disposeLinks();
     final blocks = _MarkdownRenderer(Theme.of(context), _linkTo).blocks(_nodes);
     return Column(
@@ -69,7 +63,6 @@ class _MarkdownTextState extends ConsumerState<MarkdownText> {
   }
 }
 
-/// Turns the Markdown tree into widgets for one build.
 final class _MarkdownRenderer {
   new(this._theme, this._linkTo)
     : _body = _theme.textTheme.bodyMedium ?? const TextStyle();
@@ -81,19 +74,27 @@ final class _MarkdownRenderer {
   static const _blockGap = 8.0;
   static const _markerWidth = 24.0;
   static const _blockTags = {
-    'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', //
-    'ul', 'ol', 'blockquote', 'pre', 'hr', 'table',
+    'p',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'ul',
+    'ol',
+    'blockquote',
+    'pre',
+    'hr',
+    'table',
   };
 
   ColorScheme get _colors => _theme.colorScheme;
 
-  TextStyle get _code => _body.copyWith(
-    fontFamily: 'monospace',
-    backgroundColor: _colors.surfaceContainerHighest,
-  );
+  TextStyle get _code => _body
+      .merge(AppFonts.code)
+      .copyWith(backgroundColor: _colors.surfaceContainerHighest);
 
-  /// Block elements become widgets; a run of inline nodes between them (a
-  /// tight list item, loose text) becomes one paragraph.
   List<Widget> blocks(List<md.Node>? nodes) {
     final widgets = <Widget>[];
     var inlineRun = <md.Node>[];
@@ -147,8 +148,6 @@ final class _MarkdownRenderer {
     ),
   );
 
-  /// [link] is carried down to every text of a link: a span's recognizer
-  /// does not reach its children.
   InlineSpan _inline(
     md.Node node,
     TextStyle style, [
@@ -267,7 +266,7 @@ final class _MarkdownRenderer {
       padding: const EdgeInsets.all(8),
       child: Text(
         block.textContent.trimRight(),
-        style: _body.copyWith(fontFamily: 'monospace'),
+        style: _body.merge(AppFonts.code),
       ),
     ),
   );

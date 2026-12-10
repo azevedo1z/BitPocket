@@ -1,10 +1,9 @@
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
+import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A review state; nothing when there is none. [ReviewStateIcon.mine]
-/// speaks of the signed-in user, [ReviewStateIcon.reviewer] of anyone.
 class ReviewStateIcon extends StatelessWidget {
   const new mine(this.state, {super.key}) : _ofUser = true;
 
@@ -16,16 +15,16 @@ class ReviewStateIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final colors = StatusColors.of(context);
     return switch (state) {
       ReviewState.approved => Icon(
-        Icons.thumb_up_alt,
-        color: colors.primary,
+        Icons.thumb_up_alt_rounded,
+        color: colors.success,
         semanticLabel: _ofUser ? l10n.reviewApproved : l10n.reviewerApproved,
       ),
       ReviewState.changesRequested => Icon(
-        Icons.change_circle,
-        color: colors.tertiary,
+        Icons.change_circle_rounded,
+        color: colors.warning,
         semanticLabel: _ofUser
             ? l10n.reviewChangesRequested
             : l10n.reviewerChangesRequested,
@@ -35,7 +34,6 @@ class ReviewStateIcon extends StatelessWidget {
   }
 }
 
-/// The combined build status; nothing when there are no builds.
 class BuildStatusIcon extends StatelessWidget {
   const new(this.status, {super.key});
 
@@ -44,26 +42,26 @@ class BuildStatusIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final colors = StatusColors.of(context);
     return switch (status) {
       BuildStatus.successful => Icon(
-        Icons.check_circle,
-        color: colors.primary,
+        Icons.check_circle_rounded,
+        color: colors.success,
         semanticLabel: l10n.buildSuccessful,
       ),
       BuildStatus.failed => Icon(
-        Icons.cancel,
-        color: colors.error,
+        Icons.cancel_rounded,
+        color: colors.failure,
         semanticLabel: l10n.buildFailed,
       ),
       BuildStatus.inProgress => Icon(
-        Icons.pending,
-        color: colors.secondary,
+        Icons.pending_rounded,
+        color: colors.running,
         semanticLabel: l10n.buildInProgress,
       ),
       BuildStatus.stopped => Icon(
-        Icons.stop_circle,
-        color: colors.outline,
+        Icons.stop_circle_rounded,
+        color: colors.warning,
         semanticLabel: l10n.buildStopped,
       ),
       BuildStatus.none => const SizedBox.shrink(),

@@ -16,12 +16,10 @@ final credentialStoreProvider = Provider<CredentialStore>(
   ),
 );
 
-/// The signed-in session, or null. Loading only during the cold start.
 final sessionProvider = AsyncNotifierProvider<SessionNotifier, Session?>(
   SessionNotifier.new,
 );
 
-/// Whether the login screen should explain that the session expired.
 final sessionExpiredProvider = NotifierProvider<SessionExpiredNotice, bool>(
   SessionExpiredNotice.new,
 );
@@ -43,7 +41,6 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     state = AsyncData(session);
   }
 
-  /// Logout: forgets the credentials and every preference of the account.
   Future<void> signOut() async {
     final current = state.value;
     if (current == null) return;
@@ -52,8 +49,6 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     await ref.read(preferencesStoreProvider).clearAccount(current.account.uuid);
   }
 
-  /// After a 401: ends the session once, however many requests failed,
-  /// keeping the email and the account's preferences.
   Future<void> expire() async {
     if (state.value == null) return;
     state = const AsyncData(null);
@@ -61,8 +56,6 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     await _forget(_store.forgetToken);
   }
 
-  /// Runs a secure-storage deletion. A keystore failure is logged (without
-  /// values) instead of escaping from an unawaited sign-out.
   Future<void> _forget(Future<void> Function() delete) async {
     try {
       await delete();

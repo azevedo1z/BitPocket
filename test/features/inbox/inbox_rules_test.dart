@@ -86,8 +86,14 @@ void main() {
   test('reviewStateOf finds the user among participants', () {
     final pr = _pr(DateTime.utc(2026)).copyWith(
       participants: const [
-        Participant(userUuid: '{me}', state: ReviewState.changesRequested),
-        Participant(userUuid: '{other}', state: ReviewState.approved),
+        Participant(
+          user: UserRef(uuid: '{me}', displayName: 'Me'),
+          state: ReviewState.changesRequested,
+        ),
+        Participant(
+          user: UserRef(uuid: '{other}', displayName: 'Other'),
+          state: ReviewState.approved,
+        ),
       ],
     );
 

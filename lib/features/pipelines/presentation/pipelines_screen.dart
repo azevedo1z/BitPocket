@@ -3,14 +3,13 @@ import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
+import 'package:bitpocket/core/widgets/pixel_art.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
 import 'package:bitpocket/features/pipelines/presentation/pipeline_widgets.dart';
 import 'package:bitpocket/features/repositories/application/repositories_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Runs of the pinned repositories, newest first. Pins bound what this
-/// destination costs (D3); every repository's runs are in its own screen.
 class PipelinesScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -22,10 +21,7 @@ class PipelinesScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.navPipelines)),
       body: pipelines.hasPins
           ? _PinnedRuns(pipelines)
-          : EmptyView(
-              message: l10n.pipelinesNoPins,
-              icon: Icons.push_pin_outlined,
-            ),
+          : EmptyView(message: l10n.pipelinesNoPins, artwork: PixelArtwork.pin),
     );
   }
 }

@@ -12,8 +12,6 @@ import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dar
 import 'package:bitpocket/features/repositories/application/repositories_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The Inbox screen state: the selected filter and what each visited filter
-/// has loaded so far.
 final class InboxState {
   const new({required this.filter, required this.results});
 
@@ -23,7 +21,6 @@ final class InboxState {
   AsyncValue<InboxSnapshot> get current =>
       results[filter] ?? const AsyncLoading();
 
-  /// Every loaded pull request across filters, once each.
   Iterable<PullRequestSummary> get loadedItems => {
     for (final result in results.values)
       for (final item in result.value?.items ?? const <PullRequestSummary>[])
@@ -68,15 +65,11 @@ class InboxController extends Notifier<InboxState> {
     );
   }
 
-  /// Shows [filter], loading it on its first visit (once per visit, C10).
   void select(InboxFilter filter) {
     state = state.copyWith(filter: filter);
     if (!state.results.containsKey(filter)) unawaited(_load(filter));
   }
 
-  /// Reloads the repository list and the current filter. Over a list
-  /// (pull-to-refresh) the old list stays until the new one is complete;
-  /// over an error or an empty screen, results show as they arrive.
   Future<void> refresh() {
     ref
       ..invalidate(repositoriesProvider)
@@ -85,8 +78,6 @@ class InboxController extends Notifier<InboxState> {
     return _load(state.filter, keepShownUntilComplete: hasList);
   }
 
-  /// Runs again only the sources that failed, keeping the rest. A workspace
-  /// that could not be listed has no sources yet, so it needs a full reload.
   Future<void> retryFailures() {
     final snapshot = state.current.value;
     if (snapshot == null ||
@@ -94,8 +85,6 @@ class InboxController extends Notifier<InboxState> {
         snapshot.failedWorkspaces.isNotEmpty) {
       return refresh();
     }
-    // A retry replaces the running load, so it takes over what that load
-    // had not finished.
     return _load(
       state.filter,
       only: [...snapshot.pending, ...snapshot.failures.keys],
@@ -103,12 +92,9 @@ class InboxController extends Notifier<InboxState> {
     );
   }
 
-  /// Records the newest item on screen as seen (D-7).
   Future<void> markSeen() =>
       ref.read(inboxLastSeenProvider.notifier).markSeen(state.loadedItems);
 
-  /// Loads [filter]. A newer load of the same filter supersedes this one:
-  /// the superseded load stops writing state and its future completes.
   Future<void> _load(
     InboxFilter filter, {
     bool keepShownUntilComplete = false,
@@ -169,10 +155,7 @@ class InboxController extends Notifier<InboxState> {
     await load.done;
   }
 
-  /// Follows the user's own action in every loaded filter.
   void _apply(PullRequestChange change) {
-    // A load still running fetched its data before the change: it must
-    // reapply the change to what it reports next.
     for (final load in _loads.values) {
       load.changes.add(change);
     }
@@ -202,13 +185,10 @@ class InboxController extends Notifier<InboxState> {
   }
 }
 
-/// One run of a filter's load: its stream subscription, once started, and a
-/// future that completes when the run ends or is superseded.
 final class _Load {
   final Completer<void> _done = Completer();
   StreamSubscription<InboxSnapshot>? _subscription;
 
-  /// The user's actions since this run started.
   final List<PullRequestChange> changes = [];
 
   Future<void> get done => _done.future;
@@ -231,14 +211,12 @@ final class _Load {
     if (!_done.isCompleted) _done.complete();
   }
 
-  /// Stops the run; whoever awaits [done] is released.
   void cancel() {
     unawaited(_subscription?.cancel());
     finish();
   }
 }
 
-/// The newest `updatedOn` the user has seen in the Inbox, per account.
 final inboxLastSeenProvider = NotifierProvider<InboxLastSeen, DateTime?>(
   InboxLastSeen.new,
 );
@@ -269,7 +247,6 @@ class InboxLastSeen extends Notifier<DateTime?> {
   }
 }
 
-/// Inbox items updated since the last visit (the navigation badge).
 final inboxNewCountProvider = Provider<int>(
   (ref) => countNew(
     ref.watch(inboxControllerProvider).loadedItems,

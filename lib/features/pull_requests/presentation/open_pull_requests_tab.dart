@@ -6,8 +6,10 @@ import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
+import 'package:bitpocket/features/pull_requests/presentation/pull_request_row_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,11 +27,10 @@ class OpenPullRequestsTab extends ConsumerWidget {
       value: ref.watch(provider),
       onRetry: () => ref.invalidate(provider),
       isEmpty: (pullRequests) => pullRequests.isEmpty,
-      empty: EmptyView(message: l10n.pullRequestsEmpty, icon: Icons.merge_type),
+      empty: EmptyView(message: l10n.pullRequestsEmpty),
       data: (pullRequests) => RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).settled,
         child: ListView.builder(
-          // Pull-to-refresh must work even when the list fits the screen.
           physics: const AlwaysScrollableScrollPhysics(),
           itemCount: pullRequests.length,
           itemBuilder: (context, index) =>
@@ -52,12 +53,17 @@ class PullRequestTile extends StatelessWidget {
         PullRequestRoute(pullRequest.repository, pullRequest.id).location,
       ),
     ),
+    leading: Avatar(
+      name: pullRequest.author.displayName,
+      image: pullRequest.author.avatar,
+    ),
     title: Text(pullRequest.title),
+    trailing: PullRequestRowStatus(pullRequest),
     subtitle: Text(
       AppLocalizations.of(context).pullRequestSubtitle(
         pullRequest.id,
         pullRequest.author.displayName,
-        formatDateTime(context, pullRequest.updatedOn),
+        formatRelativeTime(context, pullRequest.updatedOn),
       ),
     ),
   );

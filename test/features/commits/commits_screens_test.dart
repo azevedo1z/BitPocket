@@ -31,7 +31,6 @@ Future<AppHarness> _pump(
   },
 );
 
-/// Forty commits: more than a screen, so the end is reached by scrolling.
 Map<String, Object?> _firstPage({bool more = true}) => {
   'values': [
     for (var number = 40; number > 0; number--)
@@ -241,19 +240,15 @@ void main() {
       expect(app.adapter.countOf('GET', commentsUrl(_repo, 0)), 0);
     });
 
-    testWidgets('a file too large to show opens the commit in the browser', (
-      tester,
-    ) async {
+    testWidgets('a file too large to show says so', (tester) async {
       final app = await _pump(tester, serveCommit);
       await app.go(CommitRoute(_api, hash).location);
 
       await tester.tap(find.text('lib/generated.g.dart'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open in browser'));
 
-      expect(app.links.opened, [
-        Uri.parse('https://bitbucket.org/acme/api/commits/$hash'),
-      ]);
+      expect(find.text('This file is too large to show here.'), findsOneWidget);
+      expect(app.links.opened, isEmpty);
     });
 
     testWidgets('changed files that fail to load can be retried', (

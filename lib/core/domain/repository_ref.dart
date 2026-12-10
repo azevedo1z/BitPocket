@@ -2,7 +2,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'repository_ref.freezed.dart';
 
-/// Identifies a repository across features: `workspace/slug`.
 @freezed
 abstract class RepositoryRef with _$RepositoryRef {
   const factory({required String workspace, required String slug}) =
@@ -10,7 +9,6 @@ abstract class RepositoryRef with _$RepositoryRef {
 
   const new _();
 
-  /// Parses Bitbucket's `full_name` (`workspace/slug`).
   factory parse(String fullName) {
     final separator = fullName.indexOf('/');
     if (separator <= 0 || separator == fullName.length - 1) {
@@ -22,7 +20,6 @@ abstract class RepositoryRef with _$RepositoryRef {
     );
   }
 
-  /// Like [RepositoryRef.parse], returning null for a malformed name.
   static RepositoryRef? tryParse(String fullName) {
     try {
       return RepositoryRef.parse(fullName);

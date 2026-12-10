@@ -3,7 +3,6 @@ import 'dart:collection';
 import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/logging/redactor.dart';
 
-/// In-memory log of the most recent lines, each redacted before storage.
 class AppLogger {
   new({
     Redactor? redactor,

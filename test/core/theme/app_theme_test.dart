@@ -1,28 +1,60 @@
+import 'package:bitpocket/core/theme/app_theme.dart';
+import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../support/app_harness.dart';
-
 void main() {
-  Future<ThemeData> themeWith(WidgetTester tester, Brightness system) async {
-    tester.platformDispatcher.platformBrightnessTestValue = system;
-    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await AppHarness.pump(tester, storedSession: testSession);
-    return Theme.of(tester.element(find.byType(NavigationBar)));
-  }
+  final wallpaper = ColorScheme.fromSeed(seedColor: const Color(0xFFB3261E));
 
-  testWidgets('uses a light Material 3 theme when the system is light', (
-    tester,
-  ) async {
-    final theme = await themeWith(tester, Brightness.light);
+  test('without a wallpaper palette the scheme comes from the brand blue', () {
+    final theme = AppTheme.light();
 
-    expect(theme.useMaterial3, isTrue);
-    expect(theme.brightness, Brightness.light);
+    expect(
+      theme.colorScheme,
+      ColorScheme.fromSeed(
+        seedColor: AppTheme.brand,
+        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      ),
+    );
   });
 
-  testWidgets('switches to dark when the system is dark', (tester) async {
-    final theme = await themeWith(tester, Brightness.dark);
+  test('the dark theme is dark', () {
+    expect(AppTheme.dark().colorScheme.brightness, Brightness.dark);
+  });
 
-    expect(theme.brightness, Brightness.dark);
+  test('a wallpaper palette replaces the brand scheme', () {
+    expect(AppTheme.light(wallpaper: wallpaper).colorScheme, wallpaper);
+  });
+
+  test('status colors are fixed per brightness on the brand palette', () {
+    expect(AppTheme.light().extension<StatusColors>(), StatusColors.light);
+    expect(AppTheme.dark().extension<StatusColors>(), StatusColors.dark);
+  });
+
+  test('status colors lean towards a wallpaper palette', () {
+    final status = AppTheme.light(wallpaper: wallpaper)
+        .extension<StatusColors>();
+
+    expect(status?.success, isNot(StatusColors.light.success));
+  });
+
+  test('list rows are compact, buttons keep a full-size touch target', () {
+    final theme = AppTheme.light();
+
+    expect(theme.listTileTheme.visualDensity, VisualDensity.compact);
+    expect(theme.visualDensity, isNot(VisualDensity.compact));
+    expect(
+      theme.filledButtonTheme.style?.minimumSize?.resolve({}),
+      const Size(64, 48),
+    );
+  });
+
+  test('status colors interpolate between themes', () {
+    final halfway = StatusColors.light.lerp(StatusColors.dark, 0.5);
+
+    expect(
+      halfway.success,
+      Color.lerp(StatusColors.light.success, StatusColors.dark.success, 0.5),
+    );
   });
 }

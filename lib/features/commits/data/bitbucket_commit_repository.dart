@@ -30,7 +30,6 @@ class BitbucketCommitRepository implements CommitRepository {
             query: {
               'pagelen': _commitsPageLength,
               'fields': commitsFields,
-              // A query parameter, so a name with a slash needs no care.
               'include': ?branch,
             },
           );
@@ -67,7 +66,6 @@ class BitbucketCommitRepository implements CommitRepository {
     return [for (final branch in page.items) branch.toEntity()];
   }
 
-  /// [text] inside a double-quoted string of Bitbucket's query language.
   static String _quoted(String text) =>
       text.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
 }

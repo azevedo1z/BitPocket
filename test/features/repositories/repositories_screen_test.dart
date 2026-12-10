@@ -28,6 +28,8 @@ Future<AppHarness> _openRepositories(
 
 String get _pinsKey => 'acct.${testAccount.uuid}.pins';
 
+const _noBuilds = {'values': <Object>[]};
+
 void main() {
   testWidgets('lists repositories grouped by workspace with one request per '
       'page', (tester) async {
@@ -241,25 +243,13 @@ void main() {
     testWidgets('shows four tabs, the open pull requests and the bottom bar', (
       tester,
     ) async {
-      // Updated at noon on the device, whatever its time zone: the list
-      // shows the device's date and time.
       final openPullRequests = fixture('pullrequests_open');
-      final newest =
-          (openPullRequests['values'] as List<dynamic>).first
-              as Map<String, dynamic>;
-      newest['updated_on'] = DateTime(
-        2026,
-        12,
-        4,
-        12,
-      ).toUtc().toIso8601String();
       final app = await openWebApp(
         tester,
-        (adapter) => adapter.onJson(
-          'GET',
-          openPullRequestsUrl('acme/web-app'),
-          openPullRequests,
-        ),
+        (adapter) => adapter
+          ..onJson('GET', openPullRequestsUrl('acme/web-app'), openPullRequests)
+          ..onJson('GET', statusesUrl('acme/web-app', 42), _noBuilds)
+          ..onJson('GET', statusesUrl('acme/web-app', 41), _noBuilds),
       );
 
       expect(find.byType(RepoScreen), findsOneWidget);
@@ -269,7 +259,7 @@ void main() {
       }
       expect(find.byType(PullRequestTile), findsNWidgets(2));
       expect(find.text('Add retry button to the error view'), findsOneWidget);
-      expect(find.text('#42 · Ana Author · Dec 4, 2026 12:00'), findsOneWidget);
+      expect(find.text('#42 · Ana Author · 20 h ago'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 

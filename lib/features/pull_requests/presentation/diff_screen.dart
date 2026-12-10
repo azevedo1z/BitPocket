@@ -3,8 +3,8 @@ import 'dart:math' as math;
 
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
-import 'package:bitpocket/core/platform/link_launcher.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
@@ -19,7 +19,6 @@ import 'package:bitpocket/features/pull_requests/presentation/comment_thread_car
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The pull request's changed files; each file's diff loads when expanded.
 class DiffScreen extends ConsumerStatefulWidget {
   const new({required this.route, super.key});
 
@@ -30,13 +29,10 @@ class DiffScreen extends ConsumerStatefulWidget {
 }
 
 class _DiffScreenState extends ConsumerState<DiffScreen> {
-  /// One instance for the screen's life, so file sections do not rebuild
-  /// when the screen does.
   late final DiffActions _actions = DiffActions(
     commentOn: _commentOn,
     reply: _reply,
     toggleResolved: _toggleResolved,
-    open: (url) => unawaited(ref.read(linkLauncherProvider).open(url)),
   );
 
   PullRequestKey get _key => (widget.route.repository, widget.route.id);
@@ -47,8 +43,6 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
   CommentActions get _comments =>
       ref.read(commentActionsProvider(_key).notifier);
 
-  /// One comment action at a time: a second one would be dropped, so its
-  /// composer does not open.
   bool get _isCommenting => ref.read(commentActionsProvider(_key)).isLoading;
 
   void _commentOn(DiffFile file, DiffLine line) => unawaited(() async {
@@ -80,7 +74,6 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final files = ref.watch(diffstatProvider(_source));
     final commentsFailed = ref.watch(
       commentThreadsProvider(_key).select((threads) => threads.hasError),
@@ -93,20 +86,9 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
         value: files,
         onRetry: () => ref.invalidate(diffstatProvider(_source)),
         isEmpty: (loaded) => loaded.isEmpty,
-        empty: EmptyView(message: l10n.diffEmpty, icon: Icons.difference),
+        empty: EmptyView(message: l10n.diffEmpty),
         data: (loaded) => CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(
-                  l10n.diffCommentTip,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
             if (commentsFailed)
               SliverToBoxAdapter(
                 child: NoticeCard(
@@ -137,28 +119,18 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
   }
 }
 
-/// What the rows of a pull request's diff can do; bound to the screen once.
 final class DiffActions {
   const new({
     required this.commentOn,
     required this.reply,
     required this.toggleResolved,
-    required this.open,
   });
 
   final void Function(DiffFile file, DiffLine line) commentOn;
   final void Function(CommentThread thread) reply;
   final void Function(CommentThread thread) toggleResolved;
-  final void Function(Uri url) open;
 }
 
-/// One file, as a sliver: a header that stays pinned while its diff scrolls
-/// under it, and, once expanded, the diff. Only an expanded section watches
-/// its diff, so a file loading or a thread changing rebuilds that section
-/// alone.
-///
-/// With [actions] (a pull request) lines can be commented on and threads
-/// are shown; without them (a commit) the diff is read-only.
 class DiffFileSection extends ConsumerStatefulWidget {
   const new({
     required this.source,
@@ -202,7 +174,7 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
   Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_file.isTooLarge) {
-      return SliverToBoxAdapter(child: _TooLarge(widget.source));
+      return const SliverToBoxAdapter(child: _TooLarge());
     }
     final diff = fileDiffProvider((widget.source, _file.path));
     return switch (ref.watch(diff)) {
@@ -251,7 +223,6 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
       itemCount: rows.all.length,
       itemBuilder: (context, index) => switch (rows.all[index]) {
         _HunkRow(:final header) => _HunkHeader(header, look),
-        // Threads exist only where there are actions and a pull request.
         _ThreadRow(:final thread) => _ThreadView(
           pullRequest: pullRequest!,
           thread: thread,
@@ -277,8 +248,6 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
     );
   }
 
-  /// The rows are rebuilt only when the diff or the threads change, never
-  /// on a plain rebuild.
   _DiffRows _rowsFor(List<DiffHunk> hunks, List<CommentThread> threads) {
     final current = _rows;
     if (current != null && current.isOf(hunks, threads)) return current;
@@ -286,9 +255,6 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
   }
 }
 
-/// A file's diff flattened for a lazy list: threads that match no shown
-/// line first (see [placeThreads]), then each hunk's lines, each followed
-/// by its threads.
 final class _DiffRows {
   new(this._hunks, this._threads) {
     final placement = placeThreads(_threads, _hunks);
@@ -321,7 +287,6 @@ final class _DiffRows {
 
   late final List<_Row> all;
 
-  /// How wide the line number columns must be.
   late final int lineNumberDigits;
 
   bool isOf(List<DiffHunk> hunks, List<CommentThread> threads) =>
@@ -350,9 +315,6 @@ final class _ThreadRow extends _Row {
   final CommentThread thread;
 }
 
-/// Highlighted lines, kept while the file is expanded so scrolling back
-/// does not run the grammar again. Emptied when the look they were made
-/// for changes (theme, text size).
 final class _HighlightCache {
   final Map<DiffLine, TextSpan> _spans = Map.identity();
   _DiffLook? _look;
@@ -369,8 +331,6 @@ final class _HighlightCache {
   void clear() => _spans.clear();
 }
 
-/// The styles and sizes every row of one file shares, resolved once per
-/// build of its section instead of once per row.
 @immutable
 final class _DiffLook {
   const new _({
@@ -388,8 +348,8 @@ final class _DiffLook {
   factory of(BuildContext context, {required int lineNumberDigits}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final code = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
-      fontFamily: 'monospace',
+    final code = (theme.textTheme.bodySmall ?? const TextStyle()).merge(
+      AppFonts.code,
     );
     final widest = TextPainter(
       text: TextSpan(text: '0' * lineNumberDigits, style: code),
@@ -414,11 +374,8 @@ final class _DiffLook {
 
   static const _lineNumberGap = 8.0;
 
-  /// Keeps the first line number off the screen edge.
   static const edgeGap = 4.0;
 
-  /// Translucent tints read in light and dark themes alike; Material has no
-  /// green role, so added lines use a fixed green.
   static const _tintAlpha = 0.18;
   static const _addedGreen = Color(0xFF2EA043);
 
@@ -470,12 +427,14 @@ class _FileHeader extends StatelessWidget {
       color: theme.colorScheme.surfaceContainerHighest,
       child: ListTile(
         onTap: onTap,
-        leading: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+        leading: Icon(
+          expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        ),
         title: Text(
           file.change == FileChange.renamed
               ? l10n.renamedFile(file.oldPath ?? '', file.newPath ?? '')
               : file.path,
-          style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace'),
+          style: theme.textTheme.bodyMedium?.merge(AppFonts.code),
         ),
         subtitle: Text(
           l10n.fileSummary(
@@ -497,41 +456,12 @@ class _FileHeader extends StatelessWidget {
       };
 }
 
-class _TooLarge extends ConsumerWidget {
-  const new(this.source);
-
-  final DiffSource source;
-
-  /// Where the same diff is on bitbucket.org; null until it is known.
-  Uri? _webUrl(WidgetRef ref) => switch (source) {
-    PullRequestDiff(:final repository, :final id) => switch (ref
-        .watch(pullRequestDetailProvider((repository, id)))
-        .value
-        ?.webUrl) {
-      final url? => url.replace(path: '${url.path}/diff'),
-      null => null,
-    },
-    CommitDiff(:final repository, :final hash) => Uri.https(
-      'bitbucket.org',
-      '/${repository.workspace}/${repository.slug}/commits/$hash',
-    ),
-  };
+class _TooLarge extends StatelessWidget {
+  const new();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final webUrl = _webUrl(ref);
-    return ListTile(
-      title: Text(l10n.fileTooLarge),
-      trailing: webUrl == null
-          ? null
-          : TextButton(
-              onPressed: () =>
-                  unawaited(ref.read(linkLauncherProvider).open(webUrl)),
-              child: Text(l10n.openInBrowser),
-            ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      ListTile(title: Text(AppLocalizations.of(context).fileTooLarge));
 }
 
 class _HunkHeader extends StatelessWidget {
@@ -550,8 +480,6 @@ class _HunkHeader extends StatelessWidget {
   );
 }
 
-/// One line of code. Where commenting is possible, a long press comments
-/// on it: a tap would fire while scrolling through a long diff.
 class _DiffLineView extends StatelessWidget {
   const new({
     required this.line,
@@ -628,13 +556,5 @@ class _ThreadView extends ConsumerWidget {
     ),
     onReply: () => actions.reply(thread),
     onToggleResolved: () => actions.toggleResolved(thread),
-    onOpenInBrowser: switch (thread) {
-      CommentThread(
-        isOutdated: true,
-        root: PullRequestComment(:final webUrl?),
-      ) =>
-        () => actions.open(webUrl),
-      _ => null,
-    },
   );
 }

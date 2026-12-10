@@ -1,8 +1,6 @@
 import 'package:bitpocket/core/logging/app_logger.dart';
 import 'package:dio/dio.dart';
 
-/// Logs method, path, status and duration of each request. Headers, query
-/// strings and bodies are never logged.
 class LoggingInterceptor extends Interceptor {
   new(this._logger);
 

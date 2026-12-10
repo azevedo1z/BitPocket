@@ -1,17 +1,27 @@
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A message shown above a list, with an optional action (such as Retry).
 class NoticeCard extends StatelessWidget {
-  const new(this.message, {this.action, super.key});
+  const new(this.message, {this.action, this.inset = true, super.key});
 
   final String message;
   final Widget? action;
 
+  final bool inset;
+
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    margin: EdgeInsets.symmetric(
+      horizontal: inset ? Spacing.screenEdge : 0,
+      vertical: Spacing.sm,
+    ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.lg,
+        Spacing.md,
+        Spacing.sm,
+        Spacing.md,
+      ),
       child: Row(
         children: [
           Expanded(child: Text(message)),

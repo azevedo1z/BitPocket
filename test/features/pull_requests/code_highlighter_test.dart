@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 const _base = TextStyle(fontSize: 12);
 
-/// The spans that carry text, in reading order.
 List<TextSpan> _textSpansOf(TextSpan line) {
   final spans = <TextSpan>[];
   line.visitChildren((span) {

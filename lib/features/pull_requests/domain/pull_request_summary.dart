@@ -5,20 +5,25 @@ part 'pull_request_summary.freezed.dart';
 
 @freezed
 abstract class UserRef with _$UserRef {
-  const factory({required String uuid, required String displayName}) = _UserRef;
+  const factory({
+    required String uuid,
+    required String displayName,
+    Uri? avatar,
+  }) = _UserRef;
 }
 
-/// A participant's review of a pull request.
 enum ReviewState { approved, changesRequested, none }
 
 @freezed
 abstract class Participant with _$Participant {
-  const factory({required String userUuid, required ReviewState state}) =
+  const factory({required UserRef user, required ReviewState state}) =
       _Participant;
+
+  const new _();
+
+  String get userUuid => user.uuid;
 }
 
-/// A pull request as shown in lists. [participants] is only filled where a
-/// list needs review states (the Inbox).
 @freezed
 abstract class PullRequestSummary with _$PullRequestSummary {
   const factory({
@@ -32,10 +37,8 @@ abstract class PullRequestSummary with _$PullRequestSummary {
 
   const new _();
 
-  /// What identifies this pull request: ids are unique per repository.
   (RepositoryRef, int) get key => (repository, id);
 
-  /// The review state of [userUuid], or [ReviewState.none].
   ReviewState reviewStateOf(String userUuid) {
     for (final participant in participants) {
       if (participant.userUuid == userUuid) return participant.state;
@@ -43,13 +46,31 @@ abstract class PullRequestSummary with _$PullRequestSummary {
     return ReviewState.none;
   }
 
-  /// This pull request with [userUuid]'s review set to [state].
-  PullRequestSummary withReviewState(String userUuid, ReviewState state) =>
-      copyWith(
-        participants: [
-          for (final participant in participants)
-            if (participant.userUuid != userUuid) participant,
-          Participant(userUuid: userUuid, state: state),
-        ],
-      );
+  List<Participant> reviewsWith({required String? first}) => [
+    for (final participant in participants)
+      if (participant.state != ReviewState.none &&
+          participant.userUuid == first)
+        participant,
+    for (final participant in participants)
+      if (participant.state != ReviewState.none &&
+          participant.userUuid != first)
+        participant,
+  ];
+
+  PullRequestSummary withReviewState(UserRef user, ReviewState state) {
+    var known = false;
+    final updated = [
+      for (final participant in participants)
+        if (participant.userUuid == user.uuid && (known = true))
+          participant.copyWith(state: state)
+        else
+          participant,
+    ];
+    return copyWith(
+      participants: [
+        ...updated,
+        if (!known) Participant(user: user, state: state),
+      ],
+    );
+  }
 }

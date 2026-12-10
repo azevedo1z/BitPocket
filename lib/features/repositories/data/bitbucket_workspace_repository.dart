@@ -7,7 +7,6 @@ import 'package:bitpocket/features/repositories/domain/workspace_repository.dart
 class BitbucketWorkspaceRepository implements WorkspaceRepository {
   const new(this._pages);
 
-  /// The API's largest page size: fewest requests per list (D3).
   static const maxPageLength = '100';
 
   final PageIterator _pages;

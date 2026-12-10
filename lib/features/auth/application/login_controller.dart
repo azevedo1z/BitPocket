@@ -11,7 +11,6 @@ final AsyncNotifierProvider<LoginController, void> loginControllerProvider =
       LoginController.new,
     );
 
-/// Signs in with email and API token: one request, then the session.
 class LoginController extends AsyncNotifier<void> {
   static bool canSubmit(String email, String apiToken) =>
       email.trim().isNotEmpty && apiToken.trim().isNotEmpty;

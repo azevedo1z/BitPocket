@@ -8,7 +8,6 @@ import 'package:dio/dio.dart';
 
 typedef FakeHandler = FutureOr<FakeResponse> Function(RequestOptions request);
 
-/// A scripted HTTP response served by [FakeBitbucketAdapter].
 final class FakeResponse {
   const new _(this.status, this.body, this.headers);
 
@@ -30,7 +29,6 @@ final class FakeResponse {
     ...headers,
   });
 
-  /// A body that claims to be JSON but does not parse.
   factory malformedJson() => const FakeResponse._(200, '{"values": [', {
     Headers.contentTypeHeader: Headers.jsonContentType,
   });
@@ -42,9 +40,6 @@ final class FakeResponse {
   final String body;
   final Map<String, String> headers;
 
-  /// This response as Bitbucket would send it for a `fields` selector: a
-  /// successful JSON body keeps only the selected paths, so a fixture key
-  /// the app does not ask for never reaches the app.
   FakeResponse selecting(String? fields) {
     final isJson =
         headers[Headers.contentTypeHeader] == Headers.jsonContentType;
@@ -66,8 +61,6 @@ final class FakeResponse {
   );
 }
 
-/// A `fields` selector as a tree: `values.user.uuid,next` selects `next`
-/// and, in each item of `values`, `user.uuid`. Lists are looked through.
 final class _Selection {
   new() : _children = {};
 
@@ -84,7 +77,6 @@ final class _Selection {
 
   final Map<String, _Selection> _children;
 
-  /// A path that ends here selects the whole value.
   Object? apply(Object? json) => switch (json) {
     _ when _children.isEmpty => json,
     final List<dynamic> items => [for (final item in items) apply(item)],
@@ -96,20 +88,14 @@ final class _Selection {
   };
 }
 
-/// An [HttpClientAdapter] that serves scripted responses, matched by method,
-/// path and query, and records every request and the peak concurrency.
 final class FakeBitbucketAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
 
-  /// Requests no route matched. Harnesses assert it is empty at tear-down,
-  /// because the coordinator would otherwise report them as `Server`.
   final List<String> unmatched = [];
   final Map<String, FakeHandler> _routes = {};
   int _inFlight = 0;
   int peakConcurrency = 0;
 
-  /// Registers [handler] for [method] and [url] (absolute, or a path under
-  /// the API origin). The query string is part of the match, in any order.
   void on(String method, String url, FakeHandler handler) {
     _routes[_key(method, _absolute(url))] = handler;
   }
@@ -117,7 +103,6 @@ final class FakeBitbucketAdapter implements HttpClientAdapter {
   void onJson(String method, String url, Object? body) =>
       on(method, url, (_) => FakeResponse.json(body));
 
-  /// Holds the response until the returned completer completes.
   Completer<FakeResponse> hold(String method, String url) {
     final completer = Completer<FakeResponse>();
     on(method, url, (_) => completer.future);

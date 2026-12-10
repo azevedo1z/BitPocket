@@ -1,7 +1,5 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
 
-/// Where a run or a step stands, from the three names the API spreads the
-/// answer over (Findings F7).
 enum PipelineStatus {
   pending,
   running,
@@ -12,9 +10,6 @@ enum PipelineStatus {
   notRun,
   unknown;
 
-  /// [state] is `PENDING`, `IN_PROGRESS` or `COMPLETED`; a completed one
-  /// has a [result], one in progress a [stage]. Names this version does not
-  /// know map to [unknown] instead of failing the list.
   factory from({String? state, String? result, String? stage}) =>
       switch ((state, result, stage)) {
         ('PENDING' || 'READY', _, _) => pending,
@@ -42,7 +37,6 @@ enum PipelineTrigger {
   };
 }
 
-/// What a run built.
 sealed class PipelineTarget {
   const new();
 }
@@ -60,7 +54,6 @@ final class PullRequestTarget extends PipelineTarget {
   final String? sourceBranch;
 }
 
-/// A tag or another named ref.
 final class RefTarget extends PipelineTarget {
   const new(this.name);
 
@@ -91,7 +84,6 @@ final class PipelineRun {
   final PipelineTarget target;
   final DateTime createdOn;
 
-  /// Null until the API reports one.
   final Duration? duration;
 }
 
@@ -109,7 +101,6 @@ final class PipelineStep {
   final Duration? duration;
 }
 
-/// Runs of several repositories as one list, newest first.
 List<PipelineRun> newestFirst(Iterable<List<PipelineRun>> perRepository) =>
     [for (final runs in perRepository) ...runs]
       ..sort((a, b) => b.createdOn.compareTo(a.createdOn));

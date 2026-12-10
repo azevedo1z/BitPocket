@@ -4,26 +4,20 @@ import 'package:bitpocket/core/widgets/markdown_text.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A comment thread with Reply and, where Bitbucket allows it (inline
-/// threads), Resolve or Unresolve. A thread on an earlier revision can be
-/// opened in the browser, where its own code is shown.
 class CommentThreadCard extends StatelessWidget {
   const new({
     required this.thread,
     required this.busy,
     required this.onReply,
     this.onToggleResolved,
-    this.onOpenInBrowser,
     super.key,
   });
 
   final CommentThread thread;
 
-  /// Another comment action is in flight: the buttons wait.
   final bool busy;
   final VoidCallback onReply;
   final VoidCallback? onToggleResolved;
-  final VoidCallback? onOpenInBrowser;
 
   static const _replyIndent = 16.0;
 
@@ -60,7 +54,7 @@ class CommentThreadCard extends StatelessWidget {
                     Text(
                       l10n.commentByline(
                         comment.author,
-                        formatDateTime(context, comment.createdOn),
+                        formatRelativeTime(context, comment.createdOn),
                       ),
                       style: theme.textTheme.labelSmall,
                     ),
@@ -71,8 +65,6 @@ class CommentThreadCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                if (onOpenInBrowser case final open?)
-                  TextButton(onPressed: open, child: Text(l10n.openInBrowser)),
                 if (onToggleResolved case final toggle?)
                   TextButton(
                     onPressed: busy ? null : toggle,

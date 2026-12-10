@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-/// Atlassian account email and Bitbucket API token (HTTP Basic).
 final class Credentials {
   const new({required this.email, required this.apiToken});
 

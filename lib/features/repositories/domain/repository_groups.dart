@@ -1,7 +1,6 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/features/repositories/domain/repository.dart';
 
-/// A titled section of the repository list.
 sealed class RepositoryGroup {
   const new(this.repositories);
 
@@ -18,9 +17,6 @@ final class WorkspaceGroup extends RepositoryGroup {
   final String workspaceName;
 }
 
-/// Pinned repositories first, then one group per workspace, each sorted by
-/// name; a pinned repository appears only once. [query] filters by name or
-/// slug, ignoring case. Empty groups are left out.
 List<RepositoryGroup> groupRepositories(
   List<Repository> repositories, {
   required Set<RepositoryRef> pinned,

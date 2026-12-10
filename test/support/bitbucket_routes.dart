@@ -1,7 +1,3 @@
-// URLs the app requests, with the app's own `fields` selectors, so a test
-// cannot drift from what production asks for. The fake adapter compares
-// queries in any order.
-
 import 'package:bitpocket/features/commits/data/commit_dtos.dart';
 import 'package:bitpocket/features/pipelines/data/pipeline_dtos.dart';
 import 'package:bitpocket/features/pull_requests/data/diff_dtos.dart';
@@ -26,7 +22,7 @@ String openPullRequestsUrl(String fullName) =>
       'state': 'OPEN',
       'pagelen': '50',
       'sort': '-updated_on',
-      'fields': pullRequestSummaryFields,
+      'fields': pullRequestReviewFields,
     });
 
 String reviewingUrl(String fullName, String userUuid) =>
@@ -56,7 +52,6 @@ String activityUrl(String fullName, int id) => _url(
   {'pagelen': '50', 'fields': activityFields},
 );
 
-/// An action endpoint such as `approve`, `decline` or `merge`.
 String pullRequestActionUrl(String fullName, int id, String action) =>
     'repositories/$fullName/pullrequests/$id/$action';
 

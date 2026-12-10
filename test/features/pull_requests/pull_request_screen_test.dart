@@ -35,6 +35,7 @@ void _servePullRequest(
     ..onJson('GET', pullRequestUrl(_repo, 42), detail ?? _detail())
     ..onJson('GET', activityUrl(_repo, 42), fixture('pullrequest_activity'))
     ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
     ..onJson('GET', statusesUrl(_repo, 42), {
       'values': [
         {'state': 'SUCCESSFUL'},
@@ -59,7 +60,6 @@ Finder get _approvedByMe => find.bySemanticsLabel(RegExp('You approved'));
 
 Finder get _approveButton => find.widgetWithText(FilledButton, 'Approve');
 
-/// Opens the merge dialog on a branch that allows two strategies.
 Future<void> _openMergeDialog(WidgetTester tester, AppHarness app) async {
   app.adapter.onJson('GET', branchUrl(_repo, 'main'), {
     'merge_strategies': ['merge_commit', 'squash'],
@@ -102,8 +102,18 @@ void main() {
       find.text('APP-12 Add retry button to the error view'),
       findsOneWidget,
     );
+    expect(find.text('feature/APP-12-retry'), findsOneWidget);
+    expect(find.text('main'), findsOneWidget);
     expect(
-      find.text('Ana Author wants to merge feature/APP-12-retry into main'),
+      find.bySemanticsLabel(
+        'Ana Author wants to merge feature/APP-12-retry into main',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Files changed'), findsOneWidget);
+    expect(
+      find.text('4 files  +2503  \u2212602', findRichText: true),
       findsOneWidget,
     );
     expect(find.bySemanticsLabel(RegExp('Build passed')), findsOneWidget);
@@ -115,7 +125,6 @@ void main() {
       Uri.parse('https://example.atlassian.net/browse/OPS-3'),
     ]);
 
-    // The description's SelectableText has its own Scrollable; scroll the list.
     await tester.scrollUntilVisible(
       find.text('Carla Critic requested changes'),
       200,
@@ -141,16 +150,6 @@ void main() {
       ),
       findsOneWidget,
     );
-  });
-
-  testWidgets('opens the pull request in the browser', (tester) async {
-    final app = await _open(tester);
-
-    await tester.tap(find.byTooltip('Open in browser'));
-
-    expect(app.links.opened, [
-      Uri.parse('https://bitbucket.org/acme/web-app/pull-requests/42'),
-    ]);
   });
 
   testWidgets('approve sends one request, blocks repeats and reloads', (
@@ -180,7 +179,7 @@ void main() {
       app.adapter.countOf('POST', pullRequestActionUrl(_repo, 42, 'approve')),
       1,
     );
-    expect(find.text('Remove approval'), findsOneWidget);
+    expect(find.text('Approved'), findsOneWidget);
     expect(app.adapter.countOf('GET', pullRequestUrl(_repo, 42)), 2);
   });
 
@@ -200,7 +199,7 @@ void main() {
     expect(tester.widget<FilledButton>(_approveButton).onPressed, isNull);
     reload.complete(FakeResponse.json(_detail(myState: 'approved')));
     await tester.pumpAndSettle();
-    expect(find.text('Remove approval'), findsOneWidget);
+    expect(find.text('Approved'), findsOneWidget);
   });
 
   testWidgets('an action that fails while the diff is open is still reported, '
@@ -250,7 +249,7 @@ void main() {
     expect(
       tester
           .widget<IconButton>(
-            find.widgetWithIcon(IconButton, Icons.add_comment_outlined),
+            find.widgetWithIcon(IconButton, Icons.add_comment_rounded),
           )
           .onPressed,
       isNull,
@@ -269,7 +268,7 @@ void main() {
 
     await _open(tester, detail: detail);
 
-    expect(find.text('Remove approval'), findsOneWidget);
+    expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Test Reviewer'), findsOneWidget);
   });
 
@@ -281,7 +280,7 @@ void main() {
       (_) => FakeResponse.empty(204),
     );
 
-    await tester.tap(find.text('Remove approval'));
+    await tester.tap(find.text('Approved'));
     await tester.pumpAndSettle();
 
     expect(
@@ -310,7 +309,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(app.adapter.countOf('POST', requestChangesUrl), 1);
-    expect(find.text('Remove change request'), findsOneWidget);
+    expect(find.text('Changes requested'), findsOneWidget);
+    expect(find.text('Request changes'), findsNothing);
   });
 
   testWidgets('remove change request sends a DELETE', (tester) async {
@@ -325,7 +325,7 @@ void main() {
     );
     app.adapter.on('DELETE', requestChangesUrl, (_) => FakeResponse.empty(204));
 
-    await tester.tap(find.text('Remove change request'));
+    await tester.tap(find.text('Changes requested'));
     await tester.pumpAndSettle();
 
     expect(app.adapter.countOf('DELETE', requestChangesUrl), 1);
@@ -430,7 +430,7 @@ void main() {
         )
         ..onJson('GET', pullRequestUrl(_repo, 42), _detail());
 
-      await tester.tap(find.text('Remove approval'));
+      await tester.tap(find.text('Approved'));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -465,7 +465,7 @@ void main() {
         )
         ..onJson('GET', pullRequestUrl(_repo, 42), _detail());
 
-      await tester.tap(find.text('Remove approval'));
+      await tester.tap(find.text('Approved'));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await pumpFor(tester);
@@ -508,11 +508,13 @@ void main() {
         storedSession: testSession,
         serve: (adapter) {
           _servePullRequest(adapter);
-          adapter.onJson(
-            'GET',
-            openPullRequestsUrl(_repo),
-            fixture('pullrequests_open'),
-          );
+          adapter
+            ..onJson(
+              'GET',
+              openPullRequestsUrl(_repo),
+              fixture('pullrequests_open'),
+            )
+            ..onJson('GET', statusesUrl(_repo, 41), {'values': <Object>[]});
         },
       );
       await app.go(const RepoRoute(_webApp).location);
@@ -557,6 +559,7 @@ void main() {
     await tester.tap(find.text('Merge'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Build passed \u00b7 1 approval'), findsOneWidget);
     expect(find.text('Merge commit'), findsOneWidget);
     expect(find.text('Squash'), findsOneWidget);
     expect(find.text('Fast forward'), findsNothing);
@@ -593,7 +596,6 @@ void main() {
     app.adapter.on(
       'POST',
       pullRequestActionUrl(_repo, 42, 'merge'),
-      // Synthetic: a merge was never sent to the real API.
       (_) => FakeResponse.json({
         'type': 'error',
         'error': {'message': 'This pull request has conflicts.'},

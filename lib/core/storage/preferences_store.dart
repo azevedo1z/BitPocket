@@ -1,12 +1,24 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Small local preferences (D2), keyed per account as `acct.<uuid>.<name>`.
 class PreferencesStore {
   new(this._preferences);
 
   final SharedPreferences _preferences;
 
+  static const _appPrefix = 'app.';
+
   static String _prefix(String accountUuid) => 'acct.$accountUuid.';
+
+  String? appString(String name) => _preferences.getString('$_appPrefix$name');
+
+  Future<void> setAppString(String name, String value) =>
+      _preferences.setString('$_appPrefix$name', value);
+
+  bool appFlag(String name) =>
+      _preferences.getBool('$_appPrefix$name') ?? false;
+
+  Future<void> setAppFlag(String name, {required bool enabled}) =>
+      _preferences.setBool('$_appPrefix$name', enabled);
 
   String? string(String accountUuid, String name) =>
       _preferences.getString('${_prefix(accountUuid)}$name');
@@ -23,7 +35,6 @@ class PreferencesStore {
     List<String> values,
   ) => _preferences.setStringList('${_prefix(accountUuid)}$name', values);
 
-  /// Deletes every preference of the account (logout).
   Future<void> clearAccount(String accountUuid) async {
     final prefix = _prefix(accountUuid);
     final keys = _preferences.getKeys().where((key) => key.startsWith(prefix));

@@ -5,12 +5,16 @@ import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/platform/link_launcher.dart';
+import 'package:bitpocket/core/theme/app_fonts.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
+import 'package:bitpocket/core/widgets/notice_card.dart';
+import 'package:bitpocket/core/widgets/pixel_art.dart';
 import 'package:bitpocket/features/auth/application/login_controller.dart';
 import 'package:bitpocket/features/auth/domain/bitbucket_scope.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Atlassian's page for creating API tokens.
 final apiTokenPage = Uri.https(
   'id.atlassian.com',
   '/manage-profile/security/api-tokens',
@@ -26,6 +30,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _apiToken = TextEditingController();
+  var _tokenVisible = false;
+  var _scopesOpen = false;
 
   @override
   void initState() {
@@ -55,9 +61,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         .signIn(email: _email.text, apiToken: _apiToken.text),
   );
 
+  Future<void> _copy(String scope) async {
+    await Clipboard.setData(ClipboardData(text: scope));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).loginScopeCopied(scope)),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final login = ref.watch(loginControllerProvider);
     final expired = ref.watch(sessionExpiredProvider);
     final canSubmit =
@@ -66,37 +85,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final error = login.error;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.loginTitle)),
       body: SafeArea(
-        // A short form: a plain scrolling column, every row always built.
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Spacing.xl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (expired) _Notice(l10n.errorSessionExpired),
+              const SizedBox(height: Spacing.xxl),
+              const Center(child: BrandMark(size: 72)),
+              const SizedBox(height: Spacing.lg),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.appTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.merge(AppFonts.wordmark),
+                ),
+              ),
+              const SizedBox(height: Spacing.xxl),
+              if (expired) NoticeCard(l10n.errorSessionExpired, inset: false),
               TextField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 decoration: InputDecoration(labelText: l10n.loginEmailLabel),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Spacing.md),
               TextField(
                 controller: _apiToken,
-                obscureText: true,
+                obscureText: !_tokenVisible,
                 autocorrect: false,
                 enableSuggestions: false,
-                decoration: InputDecoration(labelText: l10n.loginTokenLabel),
-              ),
-              if (error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _loginErrorMessage(l10n, error),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                decoration: InputDecoration(
+                  labelText: l10n.loginTokenLabel,
+                  suffixIcon: IconButton(
+                    tooltip: _tokenVisible
+                        ? l10n.loginHideToken
+                        : l10n.loginShowToken,
+                    icon: Icon(
+                      _tokenVisible
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                    ),
+                    onPressed: () =>
+                        setState(() => _tokenVisible = !_tokenVisible),
+                  ),
                 ),
-              ],
-              const SizedBox(height: 16),
+              ),
+              if (error != null)
+                NoticeCard(_loginErrorMessage(l10n, error), inset: false),
+              const SizedBox(height: Spacing.xl),
               FilledButton(
                 onPressed: canSubmit ? _submit : null,
                 child: login.isLoading
@@ -106,25 +144,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       )
                     : Text(l10n.loginSignIn),
               ),
-              const SizedBox(height: 8),
-              TextButton.icon(
+              const SizedBox(height: Spacing.sm),
+              TextButton(
                 onPressed: () => unawaited(
                   ref.read(linkLauncherProvider).open(apiTokenPage),
                 ),
-                icon: const Icon(Icons.open_in_new),
-                label: Text(l10n.loginCreateToken),
+                child: Text(l10n.loginCreateToken),
               ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.loginScopesTitle,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              for (final scope in BitbucketScope.values)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(scope.apiName),
-                  subtitle: Text(_scopeFeature(l10n, scope)),
+              TextButton(
+                onPressed: () => setState(() => _scopesOpen = !_scopesOpen),
+                child: Semantics(
+                  expanded: _scopesOpen,
+                  child: Text(l10n.loginScopesTitle),
                 ),
+              ),
+              if (_scopesOpen)
+                for (final scope in BitbucketScope.values)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(scope.apiName, style: AppFonts.code),
+                    trailing: IconButton(
+                      tooltip: l10n.loginCopyScope(scope.apiName),
+                      icon: const Icon(Icons.copy_rounded),
+                      onPressed: () => unawaited(_copy(scope.apiName)),
+                    ),
+                  ),
             ],
           ),
         ),
@@ -140,26 +184,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         _ => failureMessage(l10n, error, now: DateTime.now()),
       };
-
-  static String _scopeFeature(AppLocalizations l10n, BitbucketScope scope) =>
-      switch (scope) {
-        BitbucketScope.readUser => l10n.scopeReadUser,
-        BitbucketScope.readWorkspace => l10n.scopeReadWorkspace,
-        BitbucketScope.readRepository => l10n.scopeReadRepository,
-        BitbucketScope.readPullRequest => l10n.scopeReadPullRequest,
-        BitbucketScope.writePullRequest => l10n.scopeWritePullRequest,
-        BitbucketScope.readPipeline => l10n.scopeReadPipeline,
-      };
-}
-
-class _Notice extends StatelessWidget {
-  const new(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    color: Theme.of(context).colorScheme.secondaryContainer,
-    child: Padding(padding: const EdgeInsets.all(12), child: Text(message)),
-  );
 }

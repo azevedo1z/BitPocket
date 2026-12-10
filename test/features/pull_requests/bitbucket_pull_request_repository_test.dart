@@ -25,8 +25,6 @@ const _ana = UserRef(
   displayName: 'Ana Author',
 );
 
-/// A comment item with the given code link. Synthetic: the shape follows
-/// `test/fixtures/pullrequest_comments.json`, not a captured response.
 Map<String, Object> _commentLinkedTo(String codeHref) => {
   'values': [
     {
@@ -41,8 +39,6 @@ Map<String, Object> _commentLinkedTo(String codeHref) => {
   ],
 };
 
-/// What a test compares of an activity entry: its kind, who, when and, for
-/// a comment, the text.
 (Type, String, DateTime, String?) _summaryOf(ActivityEntry entry) => (
   entry.runtimeType,
   entry.actor,
@@ -177,9 +173,6 @@ void main() {
               Uri.parse('https://example.atlassian.net/browse/OPS-3'),
             ),
           ],
-          webUrl: Uri.parse(
-            'https://bitbucket.org/acme/web-app/pull-requests/42',
-          ),
         ),
       );
     });
@@ -268,8 +261,6 @@ void main() {
       ]);
     });
 
-    // An item is one of four kinds, so each kind's key is optional: an
-    // item left with none is a kind the app does not show.
     for (final (optional, shown) in [
       ('values.comment', 3),
       ('values.approval', 3),
@@ -313,12 +304,6 @@ void main() {
       expect(byId[80]!.inline, isNull);
       expect(byId[70]!.isDeleted, isTrue);
       expect(byId[80]!.isDeleted, isFalse);
-      expect(
-        byId[90]!.webUrl,
-        Uri.parse(
-          'https://bitbucket.org/acme/web-app/pull-requests/42/_/diff#comment-90',
-        ),
-      );
     });
 
     const diffUrl =
@@ -364,9 +349,8 @@ void main() {
 
     test('a comment with a resolution is resolved', () async {
       final payload = fixture('pullrequest_comments');
-      ((payload['values'] as List<dynamic>).first as Map<String, dynamic>)
-      // Synthetic: only the key's presence matters to the app.
-      ['resolution'] = {
+      ((payload['values'] as List<dynamic>).first
+          as Map<String, dynamic>)['resolution'] = {
         'type': 'comment_resolution',
       };
       harness.adapter.onJson('GET', commentsUrl(_repo, 42), payload);
@@ -390,7 +374,6 @@ void main() {
       'values.inline.to',
       'values.links',
       'values.links.code',
-      'values.links.html',
       'values.content.raw',
     ]) {
       test('still lists every comment without "$optional"', () async {
@@ -408,7 +391,6 @@ void main() {
   group('diffstat', () {
     test('maps how each file changed, its paths and its line counts', () async {
       final payload = fixture('pullrequest_diffstat');
-      // Synthetic: the fixture has no removed file.
       (payload['values'] as List<dynamic>).add({
         'status': 'removed',
         'lines_added': 0,
@@ -477,7 +459,6 @@ void main() {
   });
 
   group('mergeOptions', () {
-    // Synthetic branch payloads: only the two keys the app selects.
     test("maps the branch's strategies and default, leaving out strategies "
         'the app does not know', () async {
       harness.adapter.onJson('GET', branchUrl(_repo, 'main'), {

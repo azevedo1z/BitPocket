@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The status of a run or a step; colour is never the only signal.
 class PipelineStatusIcon extends StatelessWidget {
   const new(this.status, {super.key});
 
@@ -16,46 +16,46 @@ class PipelineStatusIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final colors = StatusColors.of(context);
     final (icon, color, label) = switch (status) {
       PipelineStatus.successful => (
-        Icons.check_circle,
-        colors.primary,
+        Icons.check_circle_rounded,
+        colors.success,
         l10n.pipelineSuccessful,
       ),
       PipelineStatus.failed => (
-        Icons.cancel,
-        colors.error,
+        Icons.cancel_rounded,
+        colors.failure,
         l10n.pipelineFailed,
       ),
       PipelineStatus.running => (
-        Icons.pending,
-        colors.secondary,
+        Icons.pending_rounded,
+        colors.running,
         l10n.pipelineRunning,
       ),
       PipelineStatus.paused => (
-        Icons.pause_circle,
-        colors.secondary,
+        Icons.pause_circle_rounded,
+        colors.warning,
         l10n.pipelinePaused,
       ),
       PipelineStatus.pending => (
-        Icons.schedule,
-        colors.outline,
+        Icons.schedule_rounded,
+        colors.running,
         l10n.pipelinePending,
       ),
       PipelineStatus.stopped => (
-        Icons.stop_circle,
-        colors.outline,
+        Icons.stop_circle_rounded,
+        colors.warning,
         l10n.pipelineStopped,
       ),
       PipelineStatus.notRun => (
-        Icons.remove_circle_outline,
-        colors.outline,
+        Icons.remove_circle_outline_rounded,
+        colors.neutral,
         l10n.pipelineNotRun,
       ),
       PipelineStatus.unknown => (
-        Icons.help_outline,
-        colors.outline,
+        Icons.help_outline_rounded,
+        colors.neutral,
         l10n.pipelineUnknownStatus,
       ),
     };
@@ -70,7 +70,6 @@ String pipelineTargetLabel(AppLocalizations l10n, PipelineTarget target) =>
       UnknownTarget() => l10n.pipelineTargetUnknown,
     };
 
-/// How it was started, when, and how long it took once known.
 String pipelineRunSummary(BuildContext context, PipelineRun run) {
   final l10n = AppLocalizations.of(context);
   final trigger = switch (run.trigger) {
@@ -79,7 +78,7 @@ String pipelineRunSummary(BuildContext context, PipelineRun run) {
     PipelineTrigger.schedule => l10n.pipelineTriggerSchedule,
     PipelineTrigger.other => l10n.pipelineTriggerOther,
   };
-  final date = formatDateTime(context, run.createdOn);
+  final date = formatRelativeTime(context, run.createdOn);
   return switch (run.duration) {
     final duration? => l10n.pipelineRunSubtitleWithDuration(
       trigger,
@@ -90,13 +89,11 @@ String pipelineRunSummary(BuildContext context, PipelineRun run) {
   };
 }
 
-/// A run in a list; opens the run.
 class PipelineRunTile extends StatelessWidget {
   const new({required this.run, this.showRepository = false, super.key});
 
   final PipelineRun run;
 
-  /// On the Pipelines destination, where runs of several repositories mix.
   final bool showRepository;
 
   @override

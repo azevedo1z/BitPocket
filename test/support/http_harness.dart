@@ -11,7 +11,6 @@ const testCredentials = Credentials(
   apiToken: 'test-token-not-real',
 );
 
-/// A coordinator wired to a [FakeBitbucketAdapter] and a controllable clock.
 final class HttpHarness {
   factory({int maxConcurrentRequests = 4}) {
     final adapter = FakeBitbucketAdapter();

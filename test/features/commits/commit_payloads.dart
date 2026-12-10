@@ -1,10 +1,5 @@
-// Synthetic commit and branch payloads. Their shape follows the captured
-// responses in `test/fixtures/captured/` (commits, commit, branches).
-
 String commitHash(int number) => '$number'.padLeft(40, 'a');
 
-/// A commit made on day [day] of December 2026. With [account], Bitbucket
-/// matched the author to a user; without it only git's author line exists.
 Map<String, Object?> commitJson(
   int number, {
   String message = 'Fix the thing',

@@ -13,7 +13,6 @@ abstract class PathDto with _$PathDto {
   factory fromJson(Map<String, dynamic> json) => _$PathDtoFromJson(json);
 }
 
-/// An item of `GET .../pullrequests/{id}/diffstat`.
 @freezed
 abstract class DiffstatDto with _$DiffstatDto {
   const factory({
@@ -62,13 +61,12 @@ abstract class InlineDto with _$InlineDto {
 
 @freezed
 abstract class CommentLinksDto with _$CommentLinksDto {
-  const factory({HrefDto? code, HrefDto? html}) = _CommentLinksDto;
+  const factory({HrefDto? code}) = _CommentLinksDto;
 
   factory fromJson(Map<String, dynamic> json) =>
       _$CommentLinksDtoFromJson(json);
 }
 
-/// An item of `GET .../pullrequests/{id}/comments`.
 @freezed
 abstract class CommentDto with _$CommentDto {
   const factory({
@@ -90,9 +88,8 @@ const commentFields =
     'next,values.id,values.parent.id,values.content.raw,'
     'values.user.display_name,values.created_on,values.deleted,'
     'values.inline.path,values.inline.from,values.inline.to,'
-    'values.resolution,values.links.code.href,values.links.html.href';
+    'values.resolution,values.links.code.href';
 
-/// `.../diff/{ws}/{repo}:{source}..{destination}?path=...` (Findings F5).
 final _revision = RegExp(r':([0-9a-f]+)\.\.(?:[^:?]*:)?([0-9a-f]+)');
 
 extension CommentDtoMapper on CommentDto {
@@ -117,10 +114,6 @@ extension CommentDtoMapper on CommentDto {
       revision: match == null
           ? null
           : (source: match.group(1)!, destination: match.group(2)!),
-      webUrl: switch (links?.html?.href) {
-        final href? => Uri.tryParse(href),
-        null => null,
-      },
     );
   }
 }

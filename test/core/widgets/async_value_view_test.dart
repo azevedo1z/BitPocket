@@ -23,10 +23,7 @@ void main() {
               value: value,
               onRetry: () => retries++,
               isEmpty: (items) => items.isEmpty,
-              empty: const EmptyView(
-                message: 'Nothing here',
-                icon: Icons.inbox,
-              ),
+              empty: const EmptyView(message: 'Nothing here'),
               data: (items) => Text(items.join(',')),
             ),
           ),

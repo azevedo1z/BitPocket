@@ -22,7 +22,6 @@ PullRequestSummary _pr(RepositoryRef repository, int id, {int day = 1}) =>
       updatedOn: DateTime.utc(2026, 12, day),
     );
 
-/// Answers each query when the test completes its completer.
 final class _ScriptedPullRequests implements PullRequestRepository {
   final Map<String, Completer<List<PullRequestSummary>>> calls = {};
 
@@ -49,7 +48,6 @@ final class _ScriptedPullRequests implements PullRequestRepository {
   Future<BuildStatus> buildStatus(RepositoryRef r, int id) =>
       throw UnimplementedError();
 
-  // The Inbox uses only the queries above.
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

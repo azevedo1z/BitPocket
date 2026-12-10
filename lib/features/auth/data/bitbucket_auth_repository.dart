@@ -13,8 +13,6 @@ class BitbucketAuthRepository implements AuthRepository {
 
   @override
   Future<VerifiedUser> verify(Credentials credentials) async {
-    // A throwaway coordinator: nobody listens to its 401s, so a wrong token
-    // does not sign anyone out.
     final coordinator = _coordinatorFor(credentials);
     try {
       final response = await coordinator.getJsonWithHeaders('user');

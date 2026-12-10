@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  /// [value] as the app shows it on a device set to [locale].
   Future<String> formatted(
     WidgetTester tester,
     Locale locale,
@@ -30,8 +29,6 @@ void main() {
     return text;
   }
 
-  // Times are given on the device's own clock, so the expectations hold in
-  // any host time zone.
   final afternoon = DateTime(2026, 12, 4, 15, 30);
 
   for (final (locale, expected) in [
@@ -44,8 +41,6 @@ void main() {
     });
   }
 
-  // On a host set to UTC both readings of the instant are the same text,
-  // so there this cannot tell the device's zone from UTC.
   testWidgets("formatDateTime shows a UTC instant on the device's clock", (
     tester,
   ) async {

@@ -1,12 +1,23 @@
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A date and time in the device's locale and time zone (U4).
 String formatDateTime(BuildContext context, DateTime value) =>
     DateFormat.yMMMd(_locale(context)).add_Hm().format(value.toLocal());
 
-/// A duration as its two largest units: `45 s`, `3 min 12 s`, `1 h 5 min`.
+String formatRelativeTime(BuildContext context, DateTime value) {
+  final l10n = AppLocalizations.of(context);
+  final now = ProviderScope.containerOf(context).read(clockProvider)();
+  final age = now.difference(value);
+  if (age.inMinutes < 1) return l10n.relativeNow;
+  if (age.inHours < 1) return l10n.relativeMinutes(age.inMinutes);
+  if (age.inDays < 1) return l10n.relativeHours(age.inHours);
+  if (age.inDays < DateTime.daysPerWeek) return l10n.relativeDays(age.inDays);
+  return DateFormat.yMMMd(_locale(context)).format(value.toLocal());
+}
+
 String formatDuration(AppLocalizations l10n, Duration value) {
   final minutes = value.inMinutes.remainder(Duration.minutesPerHour);
   final seconds = value.inSeconds.remainder(Duration.secondsPerMinute);

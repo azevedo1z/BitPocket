@@ -4,7 +4,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'user_dto.freezed.dart';
 part 'user_dto.g.dart';
 
-/// `GET /2.0/user` payload, only the fields the app uses.
 @freezed
 abstract class UserDto with _$UserDto {
   const factory({required String uuid, required String displayName}) = _UserDto;

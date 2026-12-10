@@ -15,16 +15,14 @@ abstract class Repository with _$Repository {
     required RepositoryRef ref,
     required String name,
     required String workspaceName,
+    Uri? avatar,
   }) = _Repository;
 }
 
-/// The repositories the user can see, workspace by workspace: one workspace
-/// failing to list does not hide the others (DD12).
 final class RepositoryCatalog {
   const new({required this.repositories, required this.failedWorkspaces});
 
   final List<Repository> repositories;
 
-  /// Workspace slug to why its repositories could not be listed.
   final Map<String, ApiFailure> failedWorkspaces;
 }

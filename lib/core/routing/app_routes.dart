@@ -1,21 +1,17 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:go_router/go_router.dart';
 
-/// Typed routes (D-4): each path template exists once, and `location`
-/// builds a concrete URL from typed arguments.
 sealed class AppRoute {
   const new();
 
   String get location;
 }
 
-/// Shown while the stored session is read at cold start.
 final class SplashRoute extends AppRoute {
   const new({this.from});
 
   static const path = '/splash';
 
-  /// Where to go once the session is known.
   final String? from;
 
   @override
@@ -27,7 +23,6 @@ final class LoginRoute extends AppRoute {
 
   static const path = '/login';
 
-  /// Where to go after signing in.
   final String? from;
 
   @override
@@ -52,7 +47,6 @@ final class RepositoriesRoute extends AppRoute {
   String get location => path;
 }
 
-/// Tabs of the repository screen, addressed by a query parameter.
 enum RepoTab {
   pullRequests('pull-requests'),
   pipelines('pipelines'),
@@ -69,7 +63,6 @@ enum RepoTab {
   );
 }
 
-/// A repository's screen, pushed inside the Repositories destination.
 final class RepoRoute extends AppRoute {
   const new(this.repository, {this.tab = RepoTab.pullRequests, this.branch});
 
@@ -82,7 +75,6 @@ final class RepoRoute extends AppRoute {
     branch: state.uri.queryParameters[_branch],
   );
 
-  /// Relative to [RepositoriesRoute.path].
   static const childPath = ':$_workspace/:$_repo';
   static const _workspace = 'workspace';
   static const _repo = 'repo';
@@ -92,11 +84,8 @@ final class RepoRoute extends AppRoute {
   final RepositoryRef repository;
   final RepoTab tab;
 
-  /// The branch whose history the Commits tab shows; null for all.
   final String? branch;
 
-  /// Segments are percent-encoded by `Uri`; the leading slash is added
-  /// because `pathSegments` alone builds a relative path.
   @override
   String get location =>
       '/${Uri(pathSegments: [_repositoriesSegment, repository.workspace, repository.slug], queryParameters: _query.isEmpty ? null : _query)}';
@@ -111,7 +100,6 @@ final class RepoRoute extends AppRoute {
   );
 }
 
-/// A pull request, shown without the bottom bar (full height for review).
 final class PullRequestRoute extends AppRoute {
   const new(this.repository, this.id);
 
@@ -136,7 +124,6 @@ final class PullRequestRoute extends AppRoute {
       '/${Uri(pathSegments: ['repos', repository.workspace, repository.slug, 'pull-requests', '$id'])}';
 }
 
-/// A pull request's changed files, also without the bottom bar.
 final class PullRequestDiffRoute extends AppRoute {
   const new(this.repository, this.id);
 
@@ -154,7 +141,6 @@ final class PullRequestDiffRoute extends AppRoute {
   String get location => '${PullRequestRoute(repository, id).location}/diff';
 }
 
-/// A commit with its diff, without the bottom bar.
 final class CommitRoute extends AppRoute {
   const new(this.repository, this.hash);
 
@@ -179,7 +165,6 @@ final class CommitRoute extends AppRoute {
       '/${Uri(pathSegments: ['repos', repository.workspace, repository.slug, 'commits', hash])}';
 }
 
-/// A pipeline run with its steps, without the bottom bar.
 final class PipelineRunRoute extends AppRoute {
   const new(this.repository, this.uuid);
 
@@ -198,7 +183,6 @@ final class PipelineRunRoute extends AppRoute {
 
   final RepositoryRef repository;
 
-  /// As the API gives it, braces included.
   final String uuid;
 
   @override
@@ -206,7 +190,6 @@ final class PipelineRunRoute extends AppRoute {
       '/${Uri(pathSegments: ['repos', repository.workspace, repository.slug, 'pipelines', uuid])}';
 }
 
-/// The log of one step of a run.
 final class StepLogRoute extends AppRoute {
   const new(this.repository, this.runUuid, this.stepUuid);
 
@@ -228,7 +211,6 @@ final class StepLogRoute extends AppRoute {
       '${Uri(pathSegments: ['steps', stepUuid])}';
 }
 
-/// The Pipelines destination: runs of pinned repositories.
 final class PipelinesRoute extends AppRoute {
   const new();
 
@@ -254,13 +236,6 @@ String _withFrom(String path, String? from) => Uri(
   queryParameters: from == null ? null : {fromParameter: from},
 ).toString();
 
-/// The screen for a `bitbucket.org` web address, or null when the app has
-/// none for it (DD10): the caller then leaves it to the browser.
-///
-/// Pull requests (also `/diff` and other sub-pages), commits and the
-/// repository with its tabs are mapped. A Pipelines result page is not: its
-/// address carries the build number and the API wants the run's uuid, so it
-/// lands on the repository's Pipelines tab.
 AppRoute? routeForBitbucketUrl(Uri url) {
   final isBitbucket =
       url.isScheme('https') && _bitbucketHosts.contains(url.host.toLowerCase());
@@ -301,7 +276,6 @@ AppRoute? routeForBitbucketUrl(Uri url) {
 
 const _bitbucketHosts = {'bitbucket.org', 'www.bitbucket.org'};
 
-/// First path segments of bitbucket.org pages that are not a workspace.
 const _notWorkspaces = {
   'account',
   'dashboard',

@@ -1,12 +1,11 @@
 import 'package:bitpocket/app/app_router.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/theme/app_theme.dart';
+import 'package:bitpocket/core/theme/appearance.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Riverpod's automatic retry would spend the request budget behind the
-/// rate-limit gate's back (D-3), so failed providers are never retried.
 Duration? noRetry(int retryCount, Object error) => null;
 
 class BitPocketApp extends ConsumerWidget {
@@ -15,14 +14,19 @@ class BitPocketApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final wallpaperColors = ref.watch(wallpaperColorsProvider);
     return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) => MaterialApp.router(
+      builder: (lightWallpaper, darkWallpaper) => MaterialApp.router(
         routerConfig: router,
-        theme: AppTheme.light(lightDynamic),
-        darkTheme: AppTheme.dark(darkDynamic),
+        themeMode: themeMode,
+        theme: AppTheme.light(
+          wallpaper: wallpaperColors ? lightWallpaper : null,
+        ),
+        darkTheme: AppTheme.dark(
+          wallpaper: wallpaperColors ? darkWallpaper : null,
+        ),
         onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-        // Not AppLocalizations.localizationsDelegates: gen-l10n pairs it with
-        // the framework's deprecated Material localizations, not material_ui's.
         localizationsDelegates: const [
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,

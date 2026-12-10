@@ -98,27 +98,6 @@ void main() {
     expect(top('Why import d.dart here?'), lessThan(top('void main() {}')));
   });
 
-  testWidgets('a thread on an earlier revision opens in the browser, where '
-      'its code is', (tester) async {
-    final app = await _openDiff(tester);
-    await _expand(tester, 'lib/app.dart');
-
-    final earlier = find.ancestor(
-      of: find.text('Typo in the old version.'),
-      matching: find.byType(Card),
-    );
-    await tester.tap(
-      find.descendant(of: earlier, matching: find.text('Open in browser')),
-    );
-
-    expect(find.text('Open in browser'), findsOneWidget);
-    expect(app.links.opened, [
-      Uri.parse(
-        'https://bitbucket.org/acme/web-app/pull-requests/42/_/diff#comment-90',
-      ),
-    ]);
-  });
-
   testWidgets('comments that fail to load are reported with a retry, and the '
       'diff still shows', (tester) async {
     final app = await _openDiff(
@@ -175,18 +154,16 @@ void main() {
     );
   });
 
-  testWidgets('a file above the threshold is not fetched and opens in the '
-      'browser', (tester) async {
+  testWidgets('a file above the threshold is not fetched and says so', (
+    tester,
+  ) async {
     final app = await _openDiff(tester);
 
     await _expand(tester, 'lib/generated.g.dart');
-    expect(find.text('This file is too large to show here.'), findsOneWidget);
-    await tester.tap(find.text('Open in browser'));
 
+    expect(find.text('This file is too large to show here.'), findsOneWidget);
     expect(app.adapter.requests.where((r) => _isFileDiff(r.uri)), isEmpty);
-    expect(app.links.opened, [
-      Uri.parse('https://bitbucket.org/acme/web-app/pull-requests/42/diff'),
-    ]);
+    expect(app.links.opened, isEmpty);
   });
 
   testWidgets('a binary file is marked and a rename shows both paths', (
@@ -207,7 +184,6 @@ void main() {
       serve: (adapter) {
         _serve(adapter);
         adapter
-          // Synthetic: the diffstat fixture has no removed file.
           ..onJson('GET', diffstatUrl(_repo, 42), {
             'values': [
               {

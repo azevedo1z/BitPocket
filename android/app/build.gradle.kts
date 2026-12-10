@@ -2,12 +2,9 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// The release key: `android/key.properties` (never committed) names the
-// keystore and its passwords. CI writes the same file from its secrets.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -25,11 +22,8 @@ android {
     }
 
     defaultConfig {
-        // Permanent once published to a store.
         applicationId = "io.github.azevedo1z.bitpocket"
         minSdk = flutter.minSdkVersion
-        // Pinned rather than flutter.targetSdkVersion, so a Flutter upgrade
-        // cannot change it silently.
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -38,7 +32,6 @@ android {
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {
-                // Resolved from this directory, as in Flutter's signing docs.
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -49,9 +42,6 @@ android {
 
     buildTypes {
         release {
-            // Without the release key (a fresh clone, CI without secrets)
-            // the build still works, signed with the debug key: such a
-            // build is for testing and must not be published.
             signingConfig =
                 signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }

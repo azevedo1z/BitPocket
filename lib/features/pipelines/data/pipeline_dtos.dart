@@ -5,7 +5,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'pipeline_dtos.freezed.dart';
 part 'pipeline_dtos.g.dart';
 
-/// A `{name: ...}` object: a state's result or stage, a trigger.
 @freezed
 abstract class PipelineNameDto with _$PipelineNameDto {
   const factory({String? name}) = _PipelineNameDto;
@@ -34,8 +33,6 @@ abstract class PipelinePullRequestDto with _$PipelinePullRequestDto {
       _$PipelinePullRequestDtoFromJson(json);
 }
 
-/// A branch or tag (`ref_type`, `ref_name`) or a pull request
-/// (`pullrequest`, with its `source` branch).
 @freezed
 abstract class PipelineTargetDto with _$PipelineTargetDto {
   const factory({
@@ -49,7 +46,6 @@ abstract class PipelineTargetDto with _$PipelineTargetDto {
       _$PipelineTargetDtoFromJson(json);
 }
 
-/// A run: an item of `GET .../pipelines`, or `GET .../pipelines/{uuid}`.
 @freezed
 abstract class PipelineRunDto with _$PipelineRunDto {
   const factory({
@@ -65,7 +61,6 @@ abstract class PipelineRunDto with _$PipelineRunDto {
   factory fromJson(Map<String, dynamic> json) => _$PipelineRunDtoFromJson(json);
 }
 
-/// An item of `GET .../pipelines/{uuid}/steps`.
 @freezed
 abstract class PipelineStepDto with _$PipelineStepDto {
   const factory({

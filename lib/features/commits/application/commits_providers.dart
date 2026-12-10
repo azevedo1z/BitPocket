@@ -4,10 +4,8 @@ import 'package:bitpocket/features/commits/domain/commit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
-/// A history: a repository and a branch, or null for every branch.
 typedef CommitHistoryKey = (RepositoryRef, String?);
 
-/// The commits loaded so far and how loading the next part is going.
 final class CommitHistory {
   const new({
     required this.commits,
@@ -20,7 +18,6 @@ final class CommitHistory {
   final String? next;
   final bool isLoadingMore;
 
-  /// Why the next part did not load; what is shown is kept.
   final Object? moreFailure;
 
   bool get hasMore => next != null;
@@ -36,8 +33,6 @@ commitHistoryProvider = AsyncNotifierProvider.autoDispose
       CommitHistoryController.new,
     );
 
-/// A commit history read a page at a time, as the list is scrolled (D3: no
-/// page is asked for before it is needed).
 class CommitHistoryController extends AsyncNotifier<CommitHistory> {
   new(this.history);
 
@@ -52,7 +47,6 @@ class CommitHistoryController extends AsyncNotifier<CommitHistory> {
     return CommitHistory(commits: page.commits, next: page.next);
   }
 
-  /// Adds the next page. Ignored while one is loading or at the end.
   Future<void> loadMore() async {
     final shown = state.value;
     final next = shown?.next;
@@ -84,7 +78,6 @@ final FutureProviderFamily<Commit, (RepositoryRef, String)> commitProvider =
           ref.watch(commitRepositoryProvider).commit(commit.$1, commit.$2),
     );
 
-/// Branches of a repository matching a search (empty for all).
 final FutureProviderFamily<List<Branch>, (RepositoryRef, String)>
 branchesProvider = FutureProvider.autoDispose
     .family<List<Branch>, (RepositoryRef, String)>(

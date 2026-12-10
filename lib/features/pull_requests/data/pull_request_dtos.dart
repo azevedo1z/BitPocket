@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:bitpocket/core/http/link_dtos.dart';
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -8,8 +9,11 @@ part 'pull_request_dtos.g.dart';
 
 @freezed
 abstract class UserRefDto with _$UserRefDto {
-  const factory({required String uuid, required String displayName}) =
-      _UserRefDto;
+  const factory({
+    required String uuid,
+    required String displayName,
+    AvatarLinksDto? links,
+  }) = _UserRefDto;
 
   factory fromJson(Map<String, dynamic> json) => _$UserRefDtoFromJson(json);
 }
@@ -31,13 +35,16 @@ abstract class EndpointDto with _$EndpointDto {
 
 @freezed
 abstract class ParticipantUserDto with _$ParticipantUserDto {
-  const factory({required String uuid}) = _ParticipantUserDto;
+  const factory({
+    required String uuid,
+    String? displayName,
+    AvatarLinksDto? links,
+  }) = _ParticipantUserDto;
 
   factory fromJson(Map<String, dynamic> json) =>
       _$ParticipantUserDtoFromJson(json);
 }
 
-/// `state` is `approved`, `changes_requested` or null (Findings F5).
 @freezed
 abstract class ParticipantDto with _$ParticipantDto {
   const factory({required ParticipantUserDto user, String? state}) =
@@ -46,7 +53,6 @@ abstract class ParticipantDto with _$ParticipantDto {
   factory fromJson(Map<String, dynamic> json) => _$ParticipantDtoFromJson(json);
 }
 
-/// An item of a commit's or pull request's `statuses`.
 @freezed
 abstract class BuildStatusDto with _$BuildStatusDto {
   const factory({required String state}) = _BuildStatusDto;
@@ -54,7 +60,6 @@ abstract class BuildStatusDto with _$BuildStatusDto {
   factory fromJson(Map<String, dynamic> json) => _$BuildStatusDtoFromJson(json);
 }
 
-/// A pull request in a list response, only the fields lists use.
 @freezed
 abstract class PullRequestSummaryDto with _$PullRequestSummaryDto {
   const factory({
@@ -70,18 +75,18 @@ abstract class PullRequestSummaryDto with _$PullRequestSummaryDto {
       _$PullRequestSummaryDtoFromJson(json);
 }
 
-/// The `fields` selector matching [PullRequestSummaryDto].
 const pullRequestSummaryFields =
     'next,values.id,values.title,values.updated_on,'
     'values.author.uuid,values.author.display_name,'
+    'values.author.links.avatar.href,'
     'values.destination.repository.full_name';
 
-/// [pullRequestSummaryFields] plus the participants' review states.
 const pullRequestReviewFields =
     '$pullRequestSummaryFields,'
-    'values.participants.user.uuid,values.participants.state';
+    'values.participants.user.uuid,values.participants.state,'
+    'values.participants.user.display_name,'
+    'values.participants.user.links.avatar.href';
 
-/// Maps a participant `state` (Findings F5) to [ReviewState].
 ReviewState reviewStateFromApi(String? state) => switch (state) {
   'approved' => ReviewState.approved,
   'changes_requested' => ReviewState.changesRequested,
@@ -89,8 +94,14 @@ ReviewState reviewStateFromApi(String? state) => switch (state) {
 };
 
 extension ParticipantDtoMapper on ParticipantDto {
-  Participant toEntity() =>
-      Participant(userUuid: user.uuid, state: reviewStateFromApi(state));
+  Participant toEntity() => Participant(
+    user: UserRef(
+      uuid: user.uuid,
+      displayName: user.displayName ?? '',
+      avatar: user.links?.avatarUri,
+    ),
+    state: reviewStateFromApi(state),
+  );
 }
 
 const buildStatusFields = 'values.state';
@@ -106,7 +117,8 @@ extension BuildStatusDtoMapper on BuildStatusDto {
 }
 
 extension UserRefDtoMapper on UserRefDto {
-  UserRef toEntity() => UserRef(uuid: uuid, displayName: displayName);
+  UserRef toEntity() =>
+      UserRef(uuid: uuid, displayName: displayName, avatar: links?.avatarUri);
 }
 
 extension PullRequestSummaryDtoMapper on PullRequestSummaryDto {

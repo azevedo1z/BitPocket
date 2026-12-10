@@ -3,8 +3,6 @@ import 'bitbucket_routes.dart';
 import 'fake_bitbucket_adapter.dart';
 import 'fixtures.dart';
 
-/// The sample account's repositories (fixtures): two workspaces, four
-/// repositories, `acme` spread over two pages.
 const sampleRepositories = [
   'acme/web-app',
   'acme/api',
@@ -22,8 +20,6 @@ void serveSampleRepositories(FakeBitbucketAdapter adapter) => adapter
   )
   ..onJson('GET', repositoriesUrl('globex'), fixture('repositories_globex'));
 
-/// Answers the Inbox's Reviewing query of every sample repository: the
-/// given payload, or no pull requests.
 void serveReviewing(
   FakeBitbucketAdapter adapter, [
   Map<String, Object> payloads = const {},
@@ -37,7 +33,6 @@ void serveReviewing(
   }
 }
 
-/// The sample account with nothing waiting in the Inbox.
 void serveSampleAccount(FakeBitbucketAdapter adapter) {
   serveSampleRepositories(adapter);
   serveReviewing(adapter);

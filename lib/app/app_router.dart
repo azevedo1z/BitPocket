@@ -33,7 +33,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: session,
     redirect: (context, state) {
       final location = state.uri;
-      // A web address: the app was opened with a bitbucket.org link.
       if (location.hasAuthority) {
         final target = routeForBitbucketUrl(location);
         if (target != null) return target.location;
@@ -54,8 +53,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: LoginRoute.path,
         builder: (context, state) => const LoginScreen(),
       ),
-      // Before the shell, so its longer path wins; outside the shell, so the
-      // bottom bar is hidden.
       GoRoute(
         path: PullRequestDiffRoute.path,
         builder: (context, state) =>

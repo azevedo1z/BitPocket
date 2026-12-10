@@ -60,18 +60,20 @@ Future<AppHarness> _openPullRequest(WidgetTester tester) async {
   return app;
 }
 
-/// Scrolls the detail list (not the description's own Scrollable).
-Future<void> _scrollTo(WidgetTester tester, Finder finder) =>
-    tester.scrollUntilVisible(
-      finder,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
 
 Future<AppHarness> _openFile(WidgetTester tester) async {
   final app = await _openPullRequest(tester);

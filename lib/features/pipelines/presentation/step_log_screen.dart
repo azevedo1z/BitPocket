@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A step's log, opened at its end, where a failure is. Earlier output is
-/// loaded a chunk at a time, on request.
 class StepLogScreen extends ConsumerWidget {
   const new({required this.route, super.key});
 
@@ -26,10 +25,7 @@ class StepLogScreen extends ConsumerWidget {
         value: ref.watch(stepLogProvider(_key)),
         onRetry: () => ref.invalidate(stepLogProvider(_key)),
         isEmpty: (view) => view.log.isEmpty,
-        empty: EmptyView(
-          message: l10n.stepLogEmpty,
-          icon: Icons.article_outlined,
-        ),
+        empty: EmptyView(message: l10n.stepLogEmpty),
         data: (view) => _LogLines(
           view,
           onLoadEarlier: () =>
@@ -49,11 +45,8 @@ class _LogLines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = view.log.lines;
-    final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(fontFamily: 'monospace');
+    final style = Theme.of(context).textTheme.bodySmall?.merge(AppFonts.code);
     return SelectionArea(
-      // Reversed: the list opens at the last line and builds only what is
-      // on screen, however long the log is.
       child: ListView.builder(
         reverse: true,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -66,7 +59,6 @@ class _LogLines extends StatelessWidget {
   }
 }
 
-/// The control above the first line shown.
 class _EarlierLines extends StatelessWidget {
   const new(this.view, {required this.onLoad});
 

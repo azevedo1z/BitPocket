@@ -6,15 +6,13 @@ import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/pixel_art.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The branches of a repository, the most recently changed first. The
-/// search is answered by Bitbucket (a repository can have more branches
-/// than one page), once typing pauses.
 class BranchesTab extends ConsumerStatefulWidget {
   const new({required this.repository, super.key});
 
@@ -25,7 +23,6 @@ class BranchesTab extends ConsumerStatefulWidget {
 }
 
 class _BranchesTabState extends ConsumerState<BranchesTab> {
-  /// Long enough that a word typed at normal speed costs one request (D3).
   static const _typingPause = Duration(milliseconds: 400);
 
   String _query = '';
@@ -52,7 +49,7 @@ class _BranchesTabState extends ConsumerState<BranchesTab> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: SearchBar(
             hintText: l10n.searchBranches,
-            leading: const Icon(Icons.search),
+            leading: const Icon(Icons.search_rounded),
             onChanged: _search,
           ),
         ),
@@ -65,7 +62,9 @@ class _BranchesTabState extends ConsumerState<BranchesTab> {
               message: _query.isEmpty
                   ? l10n.branchesEmpty
                   : l10n.branchesNoMatch(_query),
-              icon: Icons.account_tree_outlined,
+              artwork: _query.isEmpty
+                  ? PixelArtwork.bucket
+                  : PixelArtwork.magnifier,
             ),
             data: (branches) => RefreshIndicator(
               onRefresh: () => ref.refresh(provider.future).settled,
@@ -97,11 +96,10 @@ class _BranchTile extends StatelessWidget {
     subtitle: Text(
       AppLocalizations.of(context).branchByline(
         branch.head.author,
-        formatDateTime(context, branch.head.date),
+        formatRelativeTime(context, branch.head.date),
       ),
     ),
-    trailing: const Icon(Icons.chevron_right),
-    // Its history is the Commits tab, filtered.
+    trailing: const Icon(Icons.chevron_right_rounded),
     onTap: () => context.go(
       RepoRoute(repository, tab: RepoTab.commits, branch: branch.name).location,
     ),

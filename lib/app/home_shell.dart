@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The four top-level destinations with the bottom navigation bar (U2).
 class HomeShell extends ConsumerStatefulWidget {
   const new({required this.shell, super.key});
 
@@ -24,7 +23,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
-    // Leaving the app while on the Inbox counts as having seen it (D-7).
     _lifecycle = AppLifecycleListener(onHide: _markInboxSeenIfShown);
   }
 
@@ -44,7 +42,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (index != widget.shell.currentIndex) _markInboxSeenIfShown();
     widget.shell.goBranch(
       index,
-      // Tapping the current destination returns to its first screen.
       initialLocation: index == widget.shell.currentIndex,
     );
   }
@@ -68,23 +65,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             selectedIcon: Badge.count(
               count: newCount,
               isLabelVisible: newCount > 0,
-              child: const Icon(Icons.inbox),
+              child: const Icon(Icons.inbox_rounded),
             ),
             label: l10n.navInbox,
           ),
           NavigationDestination(
             icon: const Icon(Icons.folder_outlined),
-            selectedIcon: const Icon(Icons.folder),
+            selectedIcon: const Icon(Icons.folder_rounded),
             label: l10n.navRepositories,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.play_circle_outline),
-            selectedIcon: const Icon(Icons.play_circle),
+            icon: const Icon(Icons.play_circle_outline_rounded),
+            selectedIcon: const Icon(Icons.play_circle_rounded),
             label: l10n.navPipelines,
           ),
           NavigationDestination(
             icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
+            selectedIcon: const Icon(Icons.settings_rounded),
             label: l10n.navSettings,
           ),
         ],

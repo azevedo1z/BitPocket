@@ -1,8 +1,9 @@
-import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/inline_state.dart';
+import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
@@ -11,8 +12,6 @@ import 'package:bitpocket/features/pull_requests/presentation/diff_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A commit: its message and what it changed, with the pull request diff's
-/// file sections, read-only.
 class CommitScreen extends ConsumerWidget {
   const new({required this.route, super.key});
 
@@ -64,23 +63,14 @@ class _CommitBody extends ConsumerWidget {
                   ),
                   style: theme.textTheme.bodySmall,
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.commitChangedFiles,
-                  style: theme.textTheme.titleSmall,
-                ),
+                SectionHeader(l10n.commitChangedFiles, inset: false),
               ],
             ),
           ),
         ),
         ...switch (files) {
           AsyncValue(isLoading: true) => const [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: LinearProgressIndicator(),
-              ),
-            ),
+            SliverToBoxAdapter(child: InlineLoading()),
           ],
           AsyncData(value: []) => [
             SliverToBoxAdapter(child: ListTile(title: Text(l10n.diffEmpty))),
@@ -95,12 +85,9 @@ class _CommitBody extends ConsumerWidget {
           ],
           AsyncError(:final error) => [
             SliverToBoxAdapter(
-              child: ListTile(
-                title: Text(failureMessage(l10n, error, now: DateTime.now())),
-                trailing: TextButton(
-                  onPressed: () => ref.invalidate(diffstatProvider(source)),
-                  child: Text(l10n.retry),
-                ),
+              child: InlineError(
+                error: error,
+                onRetry: () => ref.invalidate(diffstatProvider(source)),
               ),
             ),
           ],

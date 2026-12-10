@@ -7,12 +7,6 @@ import 'package:bitpocket/features/repositories/domain/repository.dart';
 import 'package:bitpocket/features/repositories/domain/workspace_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Every repository of every workspace, workspaces loaded in parallel
-/// (bounded by the coordinator's cap). Kept while signed in and reloaded
-/// only on pull-to-refresh, so the Inbox and the list share one load (D3).
-///
-/// A workspace whose listing fails is reported in the catalog; only a
-/// failure to list the workspaces themselves fails the whole provider.
 final repositoriesProvider = FutureProvider<RepositoryCatalog>((ref) async {
   final source = ref.watch(workspaceRepositoryProvider);
   final workspaces = await source.workspaces();
@@ -38,7 +32,6 @@ Future<_Listing> _list(WorkspaceRepository source, Workspace workspace) async {
   }
 }
 
-/// Pinned repositories of the signed-in account (persisted, DD11).
 final pinnedRepositoriesProvider =
     NotifierProvider<PinnedRepositories, Set<RepositoryRef>>(
       PinnedRepositories.new,

@@ -11,8 +11,6 @@ abstract class CommitUserDto with _$CommitUserDto {
   factory fromJson(Map<String, dynamic> json) => _$CommitUserDtoFromJson(json);
 }
 
-/// `raw` is git's author line; `user` is there only when Bitbucket matched
-/// the address to an account.
 @freezed
 abstract class CommitAuthorDto with _$CommitAuthorDto {
   const factory({String? raw, CommitUserDto? user}) = _CommitAuthorDto;
@@ -21,8 +19,6 @@ abstract class CommitAuthorDto with _$CommitAuthorDto {
       _$CommitAuthorDtoFromJson(json);
 }
 
-/// A commit: an item of `GET .../commits`, `GET .../commit/{hash}`, or the
-/// `target` of a branch.
 @freezed
 abstract class CommitDto with _$CommitDto {
   const factory({
@@ -35,7 +31,6 @@ abstract class CommitDto with _$CommitDto {
   factory fromJson(Map<String, dynamic> json) => _$CommitDtoFromJson(json);
 }
 
-/// An item of `GET .../refs/branches`.
 @freezed
 abstract class BranchDto with _$BranchDto {
   const factory({required String name, required CommitDto target}) = _BranchDto;

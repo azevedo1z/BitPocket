@@ -24,7 +24,6 @@ class BitbucketPipelineRepository implements PipelineRepository {
       '${repositoryPath(repository)}/pipelines',
       PipelineRunDto.fromJson,
       query: {
-        // The API lists the oldest first unless told otherwise (F7).
         'sort': '-created_on',
         'pagelen': _runsPageLength,
         'fields': pipelineRunsFields,
@@ -75,7 +74,6 @@ class BitbucketPipelineRepository implements PipelineRepository {
       );
       return before?.withEarlier(chunk) ?? StepLog.fromChunk(chunk);
     } on NotFound {
-      // A step that has not started has no log.
       return before ?? StepLog.empty();
     }
   }

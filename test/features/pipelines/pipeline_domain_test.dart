@@ -83,7 +83,6 @@ void main() {
     test('a line and a character cut by a chunk boundary are whole again '
         'once the earlier chunk arrives', () {
       final whole = utf8.encode('first line\nação concluída\nlast line\n');
-      // Cuts inside the two-byte "ç".
       final cut = whole.indexOf(0xC3) + 1;
       final shown = StepLog(
         bytes: whole.sublist(cut),

@@ -5,18 +5,15 @@ import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/logging/logging_providers.dart';
 import 'package:bitpocket/core/platform/app_info.dart';
 import 'package:bitpocket/core/platform/text_file_sharer.dart';
+import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The account, logging out, and what helps when something goes wrong: the
-/// app's log, its licenses and its version (DD18).
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
   static const _logFileName = 'bitpocket-log.txt';
 
-  /// The log is redacted line by line as it is written, so what leaves the
-  /// phone here never held a token or an email (E7).
   Future<void> _exportLogs(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).settingsExportFailed;
@@ -43,25 +40,24 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           if (session != null)
             ListTile(
-              leading: const Icon(Icons.account_circle_outlined),
+              leading: Avatar(name: session.account.displayName),
               title: Text(session.account.displayName),
               subtitle: Text(session.credentials.email),
             ),
           ListTile(
-            leading: const Icon(Icons.logout),
+            leading: const Icon(Icons.logout_rounded),
             title: Text(l10n.settingsLogout),
             onTap: () =>
                 unawaited(ref.read(sessionProvider.notifier).signOut()),
           ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.ios_share),
+            leading: const Icon(Icons.ios_share_rounded),
             title: Text(l10n.settingsExportLogs),
-            subtitle: Text(l10n.settingsExportLogsHint),
             onTap: () => unawaited(_exportLogs(context, ref)),
           ),
           ListTile(
-            leading: const Icon(Icons.description_outlined),
+            leading: const Icon(Icons.description_rounded),
             title: Text(l10n.settingsLicenses),
             onTap: () => showLicensePage(
               context: context,
@@ -70,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.info_outline),
+            leading: const Icon(Icons.info_outline_rounded),
             title: Text(l10n.settingsVersion),
             subtitle: version == null ? null : Text(version),
           ),

@@ -29,7 +29,6 @@ abstract class PullRequestDetail with _$PullRequestDetail {
     required DateTime updatedOn,
     required List<Reviewer> reviewers,
     required List<JiraIssue> jiraIssues,
-    required Uri webUrl,
   }) = _PullRequestDetail;
 
   const new _();
@@ -44,7 +43,6 @@ abstract class PullRequestDetail with _$PullRequestDetail {
   }
 }
 
-/// One line of a pull request's activity.
 sealed class ActivityEntry {
   const new(this.actor, this.date);
 
@@ -70,7 +68,6 @@ final class UpdateActivity extends ActivityEntry {
   const new(super.actor, super.date);
 }
 
-/// Bitbucket's merge strategies (F5).
 enum MergeStrategy {
   mergeCommit('merge_commit'),
   squash('squash'),
@@ -91,14 +88,12 @@ enum MergeStrategy {
   }
 }
 
-/// What the destination branch allows, and its default.
 final class MergeOptions {
   const new({required this.allowed, required this.defaultStrategy});
 
   final List<MergeStrategy> allowed;
   final MergeStrategy? defaultStrategy;
 
-  /// The strategy to preselect: the default when it is allowed.
   MergeStrategy? get preselected => allowed.contains(defaultStrategy)
       ? defaultStrategy
       : (allowed.isEmpty ? null : allowed.first);

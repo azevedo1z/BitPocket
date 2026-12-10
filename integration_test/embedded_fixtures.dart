@@ -1,8 +1,3 @@
-// Copies of the `test/fixtures/` payloads the sign-in to approve flow
-// serves. A device cannot read the host's files, so the integration test
-// carries them. `test/support/embedded_fixtures_test.dart` fails when a
-// copy and its file differ.
-
 const embeddedFixtures = <String, String>{
   'user': '''
 {
@@ -49,7 +44,7 @@ const embeddedFixtures = <String, String>{
 }''',
   'repositories_acme': '''
 {
-  "next": "https://api.bitbucket.org/2.0/repositories/acme?fields=next%2Cvalues.name%2Cvalues.full_name%2Cvalues.workspace.name&page=2&pagelen=100",
+  "next": "https://api.bitbucket.org/2.0/repositories/acme?fields=next%2Cvalues.name%2Cvalues.full_name%2Cvalues.workspace.name%2Cvalues.links.avatar.href&page=2&pagelen=100",
   "values": [
     {
       "name": "Web App",

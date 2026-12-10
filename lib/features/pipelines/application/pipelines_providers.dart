@@ -7,14 +7,10 @@ import 'package:bitpocket/features/repositories/application/repositories_provide
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
-/// A run: its repository and uuid.
 typedef PipelineRunKey = (RepositoryRef, String);
 
-/// A step of a run: repository, run uuid and step uuid.
 typedef PipelineStepKey = (RepositoryRef, String, String);
 
-/// The latest runs of a repository; one request, shared by the repository's
-/// tab and the Pipelines destination.
 final FutureProviderFamily<List<PipelineRun>, RepositoryRef>
 pipelineRunsProvider = FutureProvider.autoDispose
     .family<List<PipelineRun>, RepositoryRef>(
@@ -33,8 +29,6 @@ pipelineStepsProvider = FutureProvider.autoDispose
       (ref, run) => ref.watch(pipelineRepositoryProvider).steps(run.$1, run.$2),
     );
 
-/// The Pipelines destination: runs of the pinned repositories only, so its
-/// cost is one request per pin (D3).
 final class PinnedPipelines {
   const new({
     required this.hasPins,
@@ -45,11 +39,9 @@ final class PinnedPipelines {
 
   final bool hasPins;
 
-  /// Of the repositories that loaded, newest first.
   final List<PipelineRun> runs;
   final Map<RepositoryRef, ApiFailure> failures;
 
-  /// Some repository is still loading.
   final bool isLoading;
 }
 
@@ -71,15 +63,12 @@ pinnedPipelinesProvider = Provider.autoDispose<PinnedPipelines>((ref) {
   );
 });
 
-/// What the log screen shows: the log read so far and how the last request
-/// for an earlier chunk is going.
 final class StepLogView {
   const new(this.log, {this.isLoadingEarlier = false, this.earlierFailure});
 
   final StepLog log;
   final bool isLoadingEarlier;
 
-  /// Why the last earlier chunk did not load; the log shown is kept.
   final Object? earlierFailure;
 }
 
@@ -93,7 +82,6 @@ stepLogProvider = AsyncNotifierProvider.autoDispose
       StepLogController.new,
     );
 
-/// A step's log: its end first, earlier chunks on request.
 class StepLogController extends AsyncNotifier<StepLogView> {
   new(this.step);
 
@@ -102,7 +90,6 @@ class StepLogController extends AsyncNotifier<StepLogView> {
   @override
   Future<StepLogView> build() async => StepLogView(await _read());
 
-  /// Adds the chunk before what is shown. Ignored while one is loading.
   Future<void> loadEarlier() async {
     final shown = state.value;
     if (shown == null || !shown.log.hasEarlier || shown.isLoadingEarlier) {

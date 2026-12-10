@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bitpocket/features/inbox/application/inbox_controller.dart';
 import 'package:bitpocket/features/inbox/presentation/inbox_screen.dart';
+import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,7 +44,6 @@ void _serveStatuses(FakeBitbucketAdapter adapter, String repo, List<int> ids) {
   }
 }
 
-/// Reviewing: two pull requests in acme/web-app, one in acme/api.
 void _serveInbox(FakeBitbucketAdapter adapter) {
   serveSampleRepositories(adapter);
   serveReviewing(adapter, {
@@ -90,13 +90,51 @@ void main() {
       find.bySemanticsLabel(RegExp('You requested changes')),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel(RegExp('Build passed')), findsNWidgets(2));
+    expect(find.bySemanticsLabel(RegExp('Build passed')), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Build failed')), findsOneWidget);
-    // DD07: 1 + 3 repository-list pages, 1 Reviewing query per repository,
-    // 1 build status per row shown.
     expect(_count(app.adapter, _isRepositoryList), 4);
     expect(_count(app.adapter, _isReviewingQuery), sampleRepositories.length);
-    expect(_count(app.adapter, _isStatusQuery), 3);
+    expect(_count(app.adapter, _isStatusQuery), 1);
+    semantics.dispose();
+  });
+
+  testWidgets('a reviewed pull request shows who reviewed and how, the user '
+      'first, and asks for no build status', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Map<String, Object?> review(String uuid, String name, String? state) => {
+      'user': {'uuid': uuid, 'display_name': name},
+      'state': state,
+    };
+    final reviewed = _pullRequests('acme/api', [7]);
+    ((reviewed['values']! as List).single as Map)['participants'] = [
+      review('{r1}', 'Rui Lima', 'approved'),
+      review('{r2}', 'Mia Costa', 'changes_requested'),
+      review('{r3}', 'Jo Prado', null),
+      review('{r4}', 'Ana Souza', 'approved'),
+      review(testAccount.uuid, 'Me', 'approved'),
+    ];
+
+    final app = await AppHarness.pump(
+      tester,
+      storedSession: testSession,
+      serve: (adapter) {
+        serveSampleRepositories(adapter);
+        serveReviewing(adapter, {'acme/api': reviewed});
+      },
+    );
+
+    expect(
+      find.bySemanticsLabel(
+        RegExp(
+          'You approved, Rui Lima: Approved, '
+          'Mia Costa: Changes requested, Ana Souza: Approved',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('+1'), findsOneWidget);
+    expect(find.byType(BuildStatusIcon), findsNothing);
+    expect(_count(app.adapter, _isStatusQuery), 0);
     semantics.dispose();
   });
 
@@ -160,7 +198,6 @@ void main() {
       },
     );
 
-    // Includes the rows built ahead in the list's cache area.
     final built = find.byType(InboxTile, skipOffstage: false).evaluate().length;
     expect(built, lessThan(ids.length));
     expect(_count(app.adapter, _isStatusQuery), built);
@@ -419,7 +456,6 @@ void main() {
     unawaited(controller.refresh().then((_) => firstFinished = true));
     await tester.pump();
     unawaited(controller.refresh());
-    // The second load now waits on the held response; the first must not.
     await tester.pumpAndSettle();
 
     expect(firstFinished, isTrue);

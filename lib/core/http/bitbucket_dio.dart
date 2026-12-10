@@ -5,7 +5,6 @@ import 'package:bitpocket/core/http/logging_interceptor.dart';
 import 'package:bitpocket/core/logging/app_logger.dart';
 import 'package:dio/dio.dart';
 
-/// Builds the account's `Dio`. Only `RequestCoordinator` sends through it.
 Dio createBitbucketDio({
   required Credentials credentials,
   required AppLogger logger,

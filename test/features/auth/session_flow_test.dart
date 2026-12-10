@@ -19,7 +19,6 @@ import '../../support/app_harness.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 
-/// The real store, counting how often the session is ended after a 401.
 final class _CountingCredentialStore implements CredentialStore {
   new(this._store);
 
@@ -123,9 +122,6 @@ void main() {
       expect(store.forgetTokenCalls, 1);
     });
 
-    // The 401s above reach the session once, because the coordinator that
-    // reports them is disposed with the session. This is the session's own
-    // guard, for reports that do arrive twice.
     testWidgets('expiring it twice forgets the token once', (tester) async {
       final app = await pumpSignedIn(tester);
       final session = app.container.read(sessionProvider.notifier);
@@ -141,8 +137,6 @@ void main() {
   });
 
   group('credentials are hidden from the log', () {
-    // Neither value has a shape the redactor recognises by itself (the
-    // email has no dot), so only their registration can hide them.
     const credentials = Credentials(
       email: 'reviewer@intranet',
       apiToken: 'plain-token-not-real',
@@ -171,6 +165,7 @@ void main() {
         credentials.apiToken,
       );
       await tester.pump();
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pumpAndSettle();
 
@@ -249,6 +244,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'r@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'token');
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
 

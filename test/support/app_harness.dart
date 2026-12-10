@@ -3,6 +3,7 @@ import 'package:bitpocket/app/app_router.dart';
 import 'package:bitpocket/core/auth/account.dart';
 import 'package:bitpocket/core/auth/secure_credential_store.dart';
 import 'package:bitpocket/core/auth/session.dart';
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/http/http_providers.dart';
 import 'package:bitpocket/core/logging/app_logger.dart';
 import 'package:bitpocket/core/platform/app_info.dart';
@@ -27,13 +28,13 @@ const testAccount = Account(
 
 const testSession = Session(account: testAccount, credentials: testCredentials);
 
-/// Every scope BitPocket asks for, as the API reports them.
+final testNow = DateTime.utc(2026, 12, 5, 12);
+
 const allScopesHeader =
     'read:user:bitbucket, read:workspace:bitbucket, '
     'read:repository:bitbucket, read:pullrequest:bitbucket, '
     'write:pullrequest:bitbucket, read:pipeline:bitbucket';
 
-/// An account without workspaces: the Inbox and lists load empty.
 void serveNoWorkspaces(FakeBitbucketAdapter adapter) =>
     adapter.onJson('GET', workspacesUrl, {'values': <Object>[]});
 
@@ -44,8 +45,6 @@ final class RecordingLinkLauncher implements LinkLauncher {
   Future<void> open(Uri uri) async => opened.add(uri);
 }
 
-/// Lets [duration] pass, frame by frame, without waiting for animations to
-/// end (a progress bar never does while a request is held).
 Future<void> pumpFor(
   WidgetTester tester, [
   Duration duration = const Duration(seconds: 1),
@@ -57,7 +56,6 @@ Future<void> pumpFor(
 }
 
 final class RecordingTextFileSharer implements TextFileSharer {
-  /// File name and text of each share.
   final List<({String fileName, String text})> shared = [];
 
   @override
@@ -72,8 +70,6 @@ final class FixedAppInfo implements AppInfo {
   Future<String> version() async => '1.2.0 (7)';
 }
 
-/// The whole app on a fake API, with in-memory secure storage and
-/// preferences.
 final class AppHarness {
   new _(this.tester, this.adapter, this.links, this.preferences);
 
@@ -122,13 +118,12 @@ final class AppHarness {
           linkLauncherProvider.overrideWithValue(harness.links),
           textFileSharerProvider.overrideWithValue(harness.shares),
           appInfoProvider.overrideWithValue(const FixedAppInfo()),
+          clockProvider.overrideWithValue(() => testNow),
           ...overrides,
         ],
         child: const BitPocketApp(),
       ),
     );
-    // A test that holds a request keeps a progress bar spinning: it cannot
-    // settle, so it advances time instead.
     await (settle ? tester.pumpAndSettle() : pumpFor(tester));
     return harness;
   }

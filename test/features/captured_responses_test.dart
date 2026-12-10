@@ -16,10 +16,6 @@ import '../support/bitbucket_routes.dart';
 import '../support/fixtures.dart';
 import '../support/http_harness.dart';
 
-/// The hand-written fixtures tell the tests' story; the captured ones are
-/// what Bitbucket really sends. These tests tie the two together: the app
-/// parses the real shapes, and the story never uses a key Bitbucket does
-/// not send.
 void main() {
   const repo = 'acme/repo-2';
   const repoRef = RepositoryRef(workspace: 'acme', slug: 'repo-2');
@@ -114,7 +110,6 @@ void main() {
 
       expect(inline, isNotEmpty);
       expect(inline.where((comment) => comment.revision == null), isEmpty);
-      expect(inline.where((comment) => comment.webUrl == null), isEmpty);
       expect(inline, everyElement(isA<PullRequestComment>()));
     });
 
@@ -215,7 +210,6 @@ void main() {
     for (final MapEntry(key: story, value: real) in realShapesOf.entries) {
       test(story, () {
         final sent = {
-          // Paging keys are Bitbucket's own; captures are trimmed of `next`.
           'next',
           for (final name in real) ...keyPathsOf(captured(name)),
         };

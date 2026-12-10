@@ -1,5 +1,6 @@
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/features/auth/presentation/login_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ Future<void> _fillIn(WidgetTester tester) async {
 
 Future<void> _signIn(WidgetTester tester) async {
   await _fillIn(tester);
+  await tester.ensureVisible(_signInButton);
   await tester.tap(_signInButton);
   await tester.pumpAndSettle();
 }
@@ -49,36 +51,58 @@ void main() {
     expect(button().onPressed, isNotNull);
   });
 
-  testWidgets('lists every required scope with the feature it serves', (
+  testWidgets('the required scopes open on request, each one copyable', (
     tester,
   ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     await AppHarness.pump(tester);
+    expect(find.byType(ListTile), findsNothing);
 
-    for (final (scope, feature) in [
-      ('read:user:bitbucket', 'Sign in and show your name'),
-      ('read:workspace:bitbucket', 'List your workspaces'),
-      (
-        'read:repository:bitbucket',
-        'Repositories, branches, commits and merge options',
-      ),
-      (
-        'read:pullrequest:bitbucket',
-        'Inbox, pull requests, diffs and comments',
-      ),
-      (
-        'write:pullrequest:bitbucket',
-        'Approve, request changes, decline, merge and comment',
-      ),
-      ('read:pipeline:bitbucket', 'Pipelines runs and logs'),
+    await tester.ensureVisible(find.text('Required scopes'));
+    await tester.tap(find.text('Required scopes'));
+    await tester.pumpAndSettle();
+
+    for (final scope in [
+      'read:user:bitbucket',
+      'read:workspace:bitbucket',
+      'read:repository:bitbucket',
+      'read:pullrequest:bitbucket',
+      'write:pullrequest:bitbucket',
+      'read:pipeline:bitbucket',
     ]) {
-      final row = find.widgetWithText(ListTile, scope);
-      expect(row, findsOneWidget);
-      expect(
-        find.descendant(of: row, matching: find.text(feature)),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(ListTile, scope), findsOneWidget);
     }
-    expect(find.byType(ListTile), findsNWidgets(6));
+    await tester.ensureVisible(find.byTooltip('Copy read:user:bitbucket'));
+    await tester.tap(find.byTooltip('Copy read:user:bitbucket'));
+    await tester.pumpAndSettle();
+    expect(copied, 'read:user:bitbucket');
+  });
+
+  testWidgets('the token is hidden until asked to show', (tester) async {
+    await AppHarness.pump(tester);
+    bool hidden() => tester.widget<TextField>(_tokenField).obscureText;
+
+    expect(hidden(), isTrue);
+    await tester.tap(find.byTooltip('Show token'));
+    await tester.pump();
+
+    expect(hidden(), isFalse);
+    expect(find.byTooltip('Hide token'), findsOneWidget);
   });
 
   testWidgets("the token link opens Atlassian's API token page", (
@@ -86,6 +110,7 @@ void main() {
   ) async {
     final app = await AppHarness.pump(tester);
 
+    await tester.ensureVisible(find.text('Create an API token'));
     await tester.tap(find.text('Create an API token'));
 
     expect(app.links.opened, [apiTokenPage]);
@@ -155,7 +180,6 @@ void main() {
     app.adapter.on(
       'GET',
       'user',
-      // Synthetic: the 403 shape the request coordinator reads.
       (_) => FakeResponse.json({
         'type': 'error',
         'error': {
@@ -200,8 +224,11 @@ void main() {
     final response = app.adapter.hold('GET', 'user');
     await _fillIn(tester);
 
+    await tester.ensureVisible(_signInButton);
+
     await tester.tap(_signInButton);
     await tester.pump();
+    await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
     await tester.pump();
 
@@ -217,7 +244,7 @@ void main() {
   testWidgets('shows the screen in Brazilian Portuguese', (tester) async {
     await AppHarness.pump(tester, locale: const Locale('pt', 'BR'));
 
-    expect(find.text('Entrar no Bitbucket'), findsOneWidget);
-    expect(find.text('Execuções e logs do Pipelines'), findsOneWidget);
+    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.text('Escopos necessários'), findsOneWidget);
   });
 }

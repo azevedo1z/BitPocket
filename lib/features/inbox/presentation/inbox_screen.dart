@@ -1,16 +1,14 @@
 import 'dart:async';
 
-import 'package:bitpocket/core/auth/session_notifier.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/features/inbox/application/inbox_controller.dart';
 import 'package:bitpocket/features/inbox/domain/inbox.dart';
-import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
-import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
-import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
+import 'package:bitpocket/features/pull_requests/presentation/pull_request_row_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,7 +61,6 @@ class InboxScreen extends ConsumerWidget {
                       InboxFilter.reviewing => l10n.inboxReviewingEmpty,
                       InboxFilter.mine => l10n.inboxMineEmpty,
                     },
-                    icon: Icons.inbox_outlined,
                   ),
                 ),
               ),
@@ -76,7 +73,6 @@ class InboxScreen extends ConsumerWidget {
   }
 }
 
-/// Lets pull-to-refresh work on an empty state.
 class _ScrollableEmpty extends StatelessWidget {
   const new(this.child);
 
@@ -116,8 +112,6 @@ class _InboxList extends ConsumerWidget {
     ];
     return RefreshIndicator(
       onRefresh: controller.refresh,
-      // A builder: rows off screen are not built, so their build status is
-      // not requested (DD07).
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: header.length + snapshot.items.length,
@@ -141,19 +135,25 @@ class InboxTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final me = ref.watch(
-      sessionProvider.select((session) => session.value?.account.uuid),
-    );
-    final buildStatus = ref
-        .watch(buildStatusProvider((pullRequest.repository, pullRequest.id)))
-        .value;
     return ListTile(
-      leading: isNew
-          ? Semantics(
-              label: l10n.inboxNewItem,
-              child: const Badge(smallSize: 10),
-            )
-          : null,
+      leading: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Avatar(
+            name: pullRequest.author.displayName,
+            image: pullRequest.author.avatar,
+          ),
+          if (isNew)
+            PositionedDirectional(
+              top: -2,
+              end: -2,
+              child: Semantics(
+                label: l10n.inboxNewItem,
+                child: const Badge(smallSize: 10),
+              ),
+            ),
+        ],
+      ),
       onTap: () => unawaited(
         context.push(
           PullRequestRoute(pullRequest.repository, pullRequest.id).location,
@@ -167,13 +167,7 @@ class InboxTile extends ConsumerWidget {
           pullRequest.author.displayName,
         ),
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (me != null) ReviewStateIcon.mine(pullRequest.reviewStateOf(me)),
-          BuildStatusIcon(buildStatus ?? BuildStatus.none),
-        ],
-      ),
+      trailing: PullRequestRowStatus(pullRequest),
     );
   }
 }

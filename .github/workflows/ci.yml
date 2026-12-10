@@ -26,15 +26,9 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze
-      # Goldens depend on the rasterizer of the machine that made them.
       - run: flutter test --exclude-tags golden
       - run: flutter build apk --debug
 
-  # On master, once the build is green: the Conventional Commits since the
-  # last tag choose the next version (feat: minor, fix or perf: patch, a
-  # breaking change: major, anything else: no release). The job writes it to
-  # pubspec.yaml, pushes the release commit and its tag and starts
-  # release.yml on that tag. The first tag is made by hand.
   auto-release:
     needs: build
     if: github.ref == 'refs/heads/master'

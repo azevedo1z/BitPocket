@@ -5,10 +5,8 @@ import '../test/support/fixtures.dart';
 import '../test/support/login_to_approve_flow.dart';
 import 'embedded_fixtures.dart';
 
-/// Run on an emulator or device: `flutter test integration_test`.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  // The device has no `test/fixtures/` folder.
   fixtureSource = (name) => embeddedFixtures[name]!;
 
   testWidgets(

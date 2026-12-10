@@ -1,4 +1,3 @@
-/// Removes credentials and personal data from text before it is stored.
 class Redactor {
   static final _authorizationHeader = RegExp(
     r'authorization\s*[:=]\s*\S+(\s+\S+)?',
@@ -11,7 +10,6 @@ class Redactor {
 
   final Set<String> _secrets = {};
 
-  /// Registers a value, such as the API token, to be removed verbatim.
   void addSecret(String secret) {
     if (secret.isNotEmpty) _secrets.add(secret);
   }

@@ -22,11 +22,11 @@ void _serve(FakeBitbucketAdapter adapter) {
     ..onJson('GET', pullRequestUrl(_repo, 42), fixture('pullrequest_detail'))
     ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', diffstatUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', openPullRequestsUrl(_repo), {'values': <Object>[]});
 }
 
-/// What Android does when the user opens [link] with BitPocket.
 Future<void> _openWithBitPocket(WidgetTester tester, String link) async {
   await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
     'flutter/navigation',

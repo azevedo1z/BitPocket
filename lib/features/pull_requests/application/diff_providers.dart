@@ -13,15 +13,12 @@ final FutureProviderFamily<List<DiffFile>, DiffSource> diffstatProvider =
           ref.watch(pullRequestRepositoryProvider).diffstat(source),
     );
 
-/// One file's diff: requested only while a file is expanded (DD07).
 final FutureProviderFamily<FileDiff, (DiffSource, String)> fileDiffProvider =
     FutureProvider.autoDispose.family<FileDiff, (DiffSource, String)>(
       (ref, file) =>
           ref.watch(pullRequestRepositoryProvider).fileDiff(file.$1, file.$2),
     );
 
-/// The pull request's comment threads, outdated ones marked against its
-/// current commits. Deleted comments are left out.
 final FutureProviderFamily<List<CommentThread>, PullRequestKey>
 commentThreadsProvider = FutureProvider.autoDispose
     .family<List<CommentThread>, PullRequestKey>((ref, key) async {
@@ -35,8 +32,6 @@ commentThreadsProvider = FutureProvider.autoDispose
       ], currentSource: detail.sourceCommit);
     });
 
-/// Inline threads by file path. A file's list keeps its identity until the
-/// threads reload, so a file section rebuilds only then.
 final ProviderFamily<Map<String, List<CommentThread>>, PullRequestKey>
 inlineThreadsProvider = Provider.autoDispose
     .family<Map<String, List<CommentThread>>, PullRequestKey>(
@@ -49,7 +44,6 @@ final AsyncNotifierProviderFamily<CommentActions, void, PullRequestKey>
 commentActionsProvider = AsyncNotifierProvider.autoDispose
     .family<CommentActions, void, PullRequestKey>(CommentActions.new);
 
-/// Adds comments and resolves threads (see [SerialPullRequestAction]).
 class CommentActions extends AsyncNotifier<void> with SerialPullRequestAction {
   new(this.pullRequest);
 

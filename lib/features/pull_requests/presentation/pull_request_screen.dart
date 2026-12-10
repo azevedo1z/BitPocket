@@ -8,9 +8,13 @@ import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/platform/link_launcher.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
+import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
+import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_request_detail_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
@@ -20,12 +24,11 @@ import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_composer.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
+import 'package:bitpocket/features/pull_requests/presentation/pull_request_header.dart';
 import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A pull request's detail with the review actions in a bottom bar.
 class PullRequestScreen extends ConsumerWidget {
   const new({required this.route, super.key});
 
@@ -45,22 +48,8 @@ class PullRequestScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.pullRequestNumber(route.id)),
         actions: [
-          IconButton(
-            tooltip: l10n.viewChanges,
-            icon: const Icon(Icons.difference),
-            onPressed: () => unawaited(
-              context.push(
-                PullRequestDiffRoute(route.repository, route.id).location,
-              ),
-            ),
-          ),
-          if (detail.value case final loaded?)
-            IconButton(
-              tooltip: l10n.openInBrowser,
-              icon: const Icon(Icons.open_in_browser),
-              onPressed: () =>
-                  unawaited(ref.read(linkLauncherProvider).open(loaded.webUrl)),
-            ),
+          if (detail.value case final loaded? when loaded.isOpen)
+            _TopActions(pullRequest: loaded, pullRequestKey: _key),
         ],
       ),
       body: AsyncValueView(
@@ -112,18 +101,34 @@ class _DetailBody extends ConsumerWidget {
           spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Chip(label: Text(_stateLabel(l10n, pullRequest.state))),
+            PullRequestStateChip(pullRequest.state),
             BuildStatusIcon(buildStatus),
           ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.pullRequestBranches(
-            pullRequest.author.displayName,
-            pullRequest.sourceBranch,
-            pullRequest.destinationBranch,
-          ),
+        const SizedBox(height: Spacing.md),
+        Row(
+          children: [
+            Avatar(
+              name: pullRequest.author.displayName,
+              image: pullRequest.author.avatar,
+              size: 24,
+            ),
+            const SizedBox(width: Spacing.sm),
+            Expanded(
+              child: ExcludeSemantics(
+                child: Text(pullRequest.author.displayName),
+              ),
+            ),
+          ],
         ),
+        const SizedBox(height: Spacing.sm),
+        BranchPair(
+          author: pullRequest.author.displayName,
+          source: pullRequest.sourceBranch,
+          destination: pullRequest.destinationBranch,
+        ),
+        const SizedBox(height: Spacing.md),
+        FilesChangedRow(repository: pullRequest.repository, id: pullRequest.id),
         if (pullRequest.jiraIssues.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
@@ -131,7 +136,7 @@ class _DetailBody extends ConsumerWidget {
             children: [
               for (final issue in pullRequest.jiraIssues)
                 ActionChip(
-                  avatar: const Icon(Icons.task_alt),
+                  avatar: const Icon(Icons.task_alt_rounded),
                   label: Text(issue.key),
                   onPressed: switch (issue.url) {
                     final url? => () => unawaited(
@@ -147,49 +152,38 @@ class _DetailBody extends ConsumerWidget {
           const SizedBox(height: 16),
           SelectionArea(child: MarkdownText(pullRequest.description)),
         ],
-        _SectionTitle(l10n.reviewersTitle),
+        SectionHeader(l10n.reviewersTitle, inset: false),
         if (pullRequest.reviewers.isEmpty) Text(l10n.noReviewers),
         for (final reviewer in pullRequest.reviewers)
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: Avatar(
+              name: reviewer.user.displayName,
+              image: reviewer.user.avatar,
+              size: 32,
+            ),
             title: Text(reviewer.user.displayName),
             trailing: ReviewStateIcon.reviewer(reviewer.state),
           ),
-        _SectionTitle(l10n.commentsTitle),
+        SectionHeader(l10n.commentsTitle, inset: false),
         _PullRequestComments(pullRequestKey),
-        _SectionTitle(l10n.activityTitle),
+        SectionHeader(l10n.activityTitle, inset: false),
         ...switch (activity) {
           AsyncData(:final value) => [
             for (final entry in value) _ActivityTile(entry),
           ],
           AsyncError(:final error) => [
-            Text(failureMessage(l10n, error, now: DateTime.now())),
+            InlineError(
+              error: error,
+              onRetry: () =>
+                  ref.invalidate(pullRequestActivityProvider(pullRequestKey)),
+            ),
           ],
           _ => [const LinearProgressIndicator()],
         },
       ],
     );
   }
-
-  static String _stateLabel(AppLocalizations l10n, PullRequestState state) =>
-      switch (state) {
-        PullRequestState.open => l10n.stateOpen,
-        PullRequestState.merged => l10n.stateMerged,
-        PullRequestState.declined => l10n.stateDeclined,
-        PullRequestState.superseded => l10n.stateSuperseded,
-      };
-}
-
-class _SectionTitle extends StatelessWidget {
-  const new(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 4),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-  );
 }
 
 class _ActivityTile extends StatelessWidget {
@@ -210,8 +204,7 @@ class _ActivityTile extends StatelessWidget {
         ),
         UpdateActivity(:final actor) => l10n.activityUpdated(actor),
       }),
-      // The comment text itself is in the Comments section.
-      subtitle: Text(formatDateTime(context, entry.date)),
+      subtitle: Text(formatRelativeTime(context, entry.date)),
     );
   }
 }
@@ -225,12 +218,9 @@ class _ActionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Until the detail has reloaded after an action, the labels are those
-    // from before it: the bar waits.
     final busy =
         ref.watch(pullRequestActionsProvider(pullRequestKey)).isLoading ||
         ref.watch(pullRequestDetailProvider(pullRequestKey)).isLoading;
-    // One comment action at a time: a second one would be dropped.
     final commenting = ref
         .watch(commentActionsProvider(pullRequestKey))
         .isLoading;
@@ -250,59 +240,48 @@ class _ActionBar extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: FilledButton.tonal(
-              onPressed: busy
-                  ? null
-                  : () => unawaited(
-                      approved ? actions.unapprove() : actions.approve(),
-                    ),
-              child: Text(approved ? l10n.unapprove : l10n.approve),
-            ),
+            child: approved
+                ? FilledButton.tonal(
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(actions.unapprove()),
+                    child: _label(l10n.reviewApprovedNotice),
+                  )
+                : FilledButton(
+                    onPressed: busy ? null : () => unawaited(actions.approve()),
+                    child: _label(l10n.approve),
+                  ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: Spacing.sm),
           Expanded(
-            child: OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () => unawaited(
-                      changesRequested
-                          ? actions.removeChangeRequest()
-                          : actions.requestChanges(),
-                    ),
-              child: Text(
-                changesRequested
-                    ? l10n.removeChangeRequest
-                    : l10n.requestChanges,
-                textAlign: TextAlign.center,
-              ),
-            ),
+            child: changesRequested
+                ? FilledButton.tonal(
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(actions.removeChangeRequest()),
+                    child: _label(l10n.reviewChangesRequestedNotice),
+                  )
+                : OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(actions.requestChanges()),
+                    child: _label(l10n.requestChanges),
+                  ),
           ),
           IconButton(
             tooltip: l10n.comment,
-            icon: const Icon(Icons.add_comment_outlined),
+            icon: const Icon(Icons.add_comment_rounded),
             onPressed: busy || commenting
                 ? null
                 : () => unawaited(_comment(context, ref)),
-          ),
-          PopupMenuButton<_MoreAction>(
-            tooltip: l10n.moreActions,
-            enabled: !busy,
-            onSelected: (action) => unawaited(switch (action) {
-              _MoreAction.decline => _confirmDecline(context, actions),
-              _MoreAction.merge => _chooseMerge(context, actions),
-            }),
-            itemBuilder: (context) => [
-              PopupMenuItem(value: _MoreAction.merge, child: Text(l10n.merge)),
-              PopupMenuItem(
-                value: _MoreAction.decline,
-                child: Text(l10n.decline),
-              ),
-            ],
           ),
         ],
       ),
     );
   }
+
+  static Widget _label(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 
   Future<void> _comment(BuildContext context, WidgetRef ref) async {
     final text = await showCommentComposer(
@@ -312,6 +291,36 @@ class _ActionBar extends ConsumerWidget {
     if (text != null) {
       await ref.read(commentActionsProvider(pullRequestKey).notifier).add(text);
     }
+  }
+}
+
+class _TopActions extends ConsumerWidget {
+  const new({required this.pullRequest, required this.pullRequestKey});
+
+  final PullRequestDetail pullRequest;
+  final PullRequestKey pullRequestKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final busy =
+        ref.watch(pullRequestActionsProvider(pullRequestKey)).isLoading ||
+        ref.watch(pullRequestDetailProvider(pullRequestKey)).isLoading;
+    final actions = ref.read(
+      pullRequestActionsProvider(pullRequestKey).notifier,
+    );
+    return PopupMenuButton<_MoreAction>(
+      tooltip: l10n.moreActions,
+      enabled: !busy,
+      onSelected: (action) => unawaited(switch (action) {
+        _MoreAction.decline => _confirmDecline(context, actions),
+        _MoreAction.merge => _chooseMerge(context, actions),
+      }),
+      itemBuilder: (context) => [
+        PopupMenuItem(value: _MoreAction.merge, child: Text(l10n.merge)),
+        PopupMenuItem(value: _MoreAction.decline, child: Text(l10n.decline)),
+      ],
+    );
   }
 
   Future<void> _confirmDecline(
@@ -347,6 +356,10 @@ class _ActionBar extends ConsumerWidget {
       context: context,
       builder: (context) => _MergeDialog(
         branch: (pullRequest.repository, pullRequest.destinationBranch),
+        pullRequestKey: pullRequestKey,
+        approvals: pullRequest.reviewers
+            .where((reviewer) => reviewer.state == ReviewState.approved)
+            .length,
       ),
     );
     if (strategy != null) await actions.merge(strategy);
@@ -355,7 +368,6 @@ class _ActionBar extends ConsumerWidget {
 
 enum _MoreAction { merge, decline }
 
-/// The pull request's own comments (not on a line), each with Reply.
 class _PullRequestComments extends ConsumerWidget {
   const new(this.pullRequestKey);
 
@@ -404,11 +416,17 @@ class _PullRequestComments extends ConsumerWidget {
   }
 }
 
-/// Asks which of the strategies the destination branch allows to use.
 class _MergeDialog extends ConsumerStatefulWidget {
-  const new({required this.branch});
+  const new({
+    required this.branch,
+    required this.pullRequestKey,
+    required this.approvals,
+  });
 
   final (RepositoryRef, String) branch;
+  final PullRequestKey pullRequestKey;
+
+  final int approvals;
 
   @override
   ConsumerState<_MergeDialog> createState() => _MergeDialogState();
@@ -424,6 +442,26 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
     final allowed = options.value?.allowed ?? const <MergeStrategy>[];
     final selected = _selected ?? options.value?.preselected;
 
+    final buildStatus =
+        ref.watch(buildStatusProvider(widget.pullRequestKey)).value ??
+        BuildStatus.none;
+    final readiness = Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.sm),
+      child: Row(
+        children: [
+          ExcludeSemantics(child: BuildStatusIcon(buildStatus)),
+          if (buildStatus != BuildStatus.none)
+            const SizedBox(width: Spacing.sm),
+          Expanded(
+            child: Text(
+              '${_buildLabel(l10n, buildStatus)} · '
+              '${l10n.mergeApprovals(widget.approvals)}',
+            ),
+          ),
+        ],
+      ),
+    );
+
     return AlertDialog(
       title: Text(l10n.mergeDialogTitle),
       content: switch (options) {
@@ -434,6 +472,7 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              readiness,
               for (final strategy in allowed)
                 RadioListTile<MergeStrategy>(
                   value: strategy,
@@ -462,6 +501,15 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
     );
   }
 }
+
+String _buildLabel(AppLocalizations l10n, BuildStatus status) =>
+    switch (status) {
+      BuildStatus.successful => l10n.buildSuccessful,
+      BuildStatus.failed => l10n.buildFailed,
+      BuildStatus.inProgress => l10n.buildInProgress,
+      BuildStatus.stopped => l10n.buildStopped,
+      BuildStatus.none => l10n.mergeNoBuilds,
+    };
 
 String mergeStrategyLabel(AppLocalizations l10n, MergeStrategy strategy) =>
     switch (strategy) {

@@ -19,7 +19,6 @@ void main() {
         ..listen(failing, (_, _) {});
 
       await expectLater(container.read(failing.future), throwsA(isA<Server>()));
-      // Riverpod's first automatic retry would come after 200 ms.
       await Future<void>.delayed(const Duration(milliseconds: 600));
 
       expect(harness.adapter.countOf('GET', 'user'), 1);

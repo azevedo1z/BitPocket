@@ -4,21 +4,77 @@
   "@appTitle": {
     "description": "Application name shown in the launcher and task switcher."
   },
-  "loginTitle": "Sign in to Bitbucket",
   "loginEmailLabel": "Atlassian account email",
   "loginTokenLabel": "API token",
   "loginSignIn": "Sign in",
   "loginCreateToken": "Create an API token",
-  "loginScopesTitle": "Give the token these scopes",
+  "relativeNow": "now",
+  "relativeMinutes": "{count} min ago",
+  "@relativeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeHours": "{count} h ago",
+  "@relativeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeDays": "{count} d ago",
+  "@relativeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesChangedTitle": "Files changed",
+  "filesChangedCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@filesChangedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewApprovedNotice": "Approved",
+  "reviewChangesRequestedNotice": "Changes requested",
+  "mergeApprovals": "{count, plural, =0{No approvals} =1{1 approval} other{{count} approvals}}",
+  "@mergeApprovals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mergeNoBuilds": "No builds",
+  "loginShowToken": "Show token",
+  "loginHideToken": "Hide token",
+  "loginCopyScope": "Copy {scope}",
+  "@loginCopyScope": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "loginScopeCopied": "{scope} copied",
+  "@loginScopeCopied": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "loginScopesTitle": "Required scopes",
   "@loginScopesTitle": {
     "description": "Heading of the list of API token scopes the app needs."
   },
-  "scopeReadUser": "Sign in and show your name",
-  "scopeReadWorkspace": "List your workspaces",
-  "scopeReadRepository": "Repositories, branches, commits and merge options",
-  "scopeReadPullRequest": "Inbox, pull requests, diffs and comments",
-  "scopeWritePullRequest": "Approve, request changes, decline, merge and comment",
-  "scopeReadPipeline": "Pipelines runs and logs",
   "loginErrorWrongCredentials": "Wrong email or API token.",
   "loginErrorMissingScopes": "The token is missing these scopes: {scopes}",
   "@loginErrorMissingScopes": {
@@ -140,12 +196,9 @@
       }
     }
   },
-  "openInBrowser": "Open in browser",
   "moreActions": "More actions",
   "approve": "Approve",
-  "unapprove": "Remove approval",
   "requestChanges": "Request changes",
-  "removeChangeRequest": "Remove change request",
   "decline": "Decline",
   "merge": "Merge",
   "cancel": "Cancel",
@@ -223,7 +276,6 @@
     }
   },
   "diffEmpty": "No changed files.",
-  "diffCommentTip": "Long-press a line to comment on it.",
   "commentOnLineAction": "comment on this line",
   "commentsLoadFailed": "Could not load the comments.",
   "fileTooLarge": "This file is too large to show here.",
@@ -455,7 +507,6 @@
     }
   },
   "settingsExportLogs": "Export logs",
-  "settingsExportLogsHint": "Requests and errors, without tokens or emails.",
   "settingsExportFailed": "Could not export the logs.",
   "settingsLicenses": "Open-source licenses",
   "settingsVersion": "Version"
