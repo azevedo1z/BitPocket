@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bitpocket/app/home_shell.dart';
+import 'package:bitpocket/app/home_tab.dart';
 import 'package:bitpocket/core/auth/session.dart';
 import 'package:bitpocket/core/auth/session_notifier.dart';
 import 'package:bitpocket/core/platform/link_launcher.dart';
@@ -9,15 +10,11 @@ import 'package:bitpocket/core/routing/session_redirect.dart';
 import 'package:bitpocket/core/widgets/splash_screen.dart';
 import 'package:bitpocket/features/auth/presentation/login_screen.dart';
 import 'package:bitpocket/features/commits/presentation/commit_screen.dart';
-import 'package:bitpocket/features/inbox/presentation/inbox_screen.dart';
 import 'package:bitpocket/features/pipelines/presentation/pipeline_run_screen.dart';
-import 'package:bitpocket/features/pipelines/presentation/pipelines_screen.dart';
 import 'package:bitpocket/features/pipelines/presentation/step_log_screen.dart';
 import 'package:bitpocket/features/pull_requests/presentation/diff_screen.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_screen.dart';
 import 'package:bitpocket/features/repositories/presentation/repo_screen.dart';
-import 'package:bitpocket/features/repositories/presentation/repositories_screen.dart';
-import 'package:bitpocket/features/settings/presentation/settings_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,11 +52,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: PullRequestDiffRoute.path,
+        redirect: PullRequestRoute.redirectMalformedId,
         builder: (context, state) =>
             DiffScreen(route: PullRequestDiffRoute.fromState(state)),
       ),
       GoRoute(
         path: PullRequestRoute.path,
+        redirect: PullRequestRoute.redirectMalformedId,
         builder: (context, state) =>
             PullRequestScreen(route: PullRequestRoute.fromState(state)),
       ),
@@ -81,24 +80,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [
-          _branch(InboxRoute.path, const InboxScreen()),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: RepositoriesRoute.path,
-                builder: (context, state) => const RepositoriesScreen(),
-                routes: [
-                  GoRoute(
-                    path: RepoRoute.childPath,
-                    builder: (context, state) =>
-                        RepoScreen(route: RepoRoute.fromState(state)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          _branch(PipelinesRoute.path, const PipelinesScreen()),
-          _branch(SettingsRoute.path, const SettingsScreen()),
+          for (final tab in HomeTab.values)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: tab.path,
+                  builder: (context, state) => tab.screen,
+                  routes: [
+                    if (tab == HomeTab.repositories)
+                      GoRoute(
+                        path: RepoRoute.childPath,
+                        builder: (context, state) =>
+                            RepoScreen(route: RepoRoute.fromState(state)),
+                      ),
+                  ],
+                ),
+              ],
+            ),
         ],
       ),
     ],
@@ -109,10 +107,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
-
-StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
-  routes: [GoRoute(path: path, builder: (context, state) => screen)],
-);
 
 bool? _signedIn(AsyncValue<Session?> session) =>
     session.isLoading && !session.hasValue ? null : session.value != null;

@@ -39,10 +39,10 @@ void main() {
     expect(await store.read(), isNull);
   });
 
-  test('forgetToken signs out but remembers the email', () async {
+  test('deleteAllButEmail signs out but remembers the email', () async {
     await store.save(_session);
 
-    await store.forgetToken();
+    await store.deleteAllButEmail();
 
     expect(await store.read(), isNull);
     expect(await store.rememberedEmail(), 'reviewer@example.com');
@@ -65,6 +65,22 @@ void main() {
 
     expect(await store.read(), isNull);
     expect(logger.lines.single, contains('Secure storage read failed'));
+  });
+
+  test('a failure to read the remembered email yields none and is logged '
+      'without values', () async {
+    final failing = _FailingStorage();
+    when(() => failing.read(key: any(named: 'key'))).thenThrow(
+      PlatformException(
+        code: 'keystore',
+        message: 'Could not decrypt reviewer@example.com',
+      ),
+    );
+    store = SecureCredentialStore(failing, logger);
+
+    expect(await store.rememberedEmail(), isNull);
+    expect(logger.lines.single, contains('keystore'));
+    expect(logger.lines.single, isNot(contains('reviewer@example.com')));
   });
 
   test('a storage read failure logs the error code, not what the platform '

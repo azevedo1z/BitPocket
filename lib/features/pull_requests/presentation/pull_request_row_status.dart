@@ -10,12 +10,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PullRequestRowStatus extends ConsumerWidget {
-  const new(this.pullRequest, {this.showsBuild = true, super.key});
+  const new(this.pullRequest, {super.key});
+
+  final PullRequestSummary pullRequest;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => pullRequest.hasReviews
+      ? PullRequestReviews(pullRequest)
+      : BuildStatusIcon(
+          ref.watch(buildStatusProvider(pullRequest.key)).value ??
+              BuildStatus.none,
+        );
+}
+
+class PullRequestReviews extends ConsumerWidget {
+  const new(this.pullRequest, {super.key});
 
   static const _shown = 3;
 
   final PullRequestSummary pullRequest;
-  final bool showsBuild;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,13 +36,7 @@ class PullRequestRowStatus extends ConsumerWidget {
       sessionProvider.select((session) => session.value?.account.uuid),
     );
     final reviews = pullRequest.reviewsWith(first: me);
-    if (reviews.isEmpty) {
-      if (!showsBuild) return const SizedBox.shrink();
-      return BuildStatusIcon(
-        ref.watch(buildStatusProvider(pullRequest.key)).value ??
-            BuildStatus.none,
-      );
-    }
+    if (reviews.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final hidden = reviews.length - _shown;
     return Semantics(

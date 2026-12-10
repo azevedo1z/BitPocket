@@ -36,7 +36,7 @@ final class PullRequestComment {
   final bool isResolved;
   final InlineAnchor? inline;
 
-  final ({String source, String destination})? revision;
+  final String? revision;
 }
 
 final class CommentThread {
@@ -87,16 +87,18 @@ List<CommentThread> buildThreads(
         (replies[root.id] ?? [])..sort(byDate),
         isOutdated: switch (root.revision) {
           null => false,
-          (:final source, destination: _) => !_sameCommit(
-            source,
-            currentSource,
-          ),
+          final revision => !_sameCommit(revision, currentSource),
         },
       ),
   ];
 }
 
 bool _sameCommit(String a, String b) => a.startsWith(b) || b.startsWith(a);
+
+List<CommentThread> generalThreads(List<CommentThread> threads) => [
+  for (final thread in threads)
+    if (thread.inline == null) thread,
+];
 
 Map<String, List<CommentThread>> inlineThreadsByPath(
   List<CommentThread> threads,

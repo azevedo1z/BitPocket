@@ -5,7 +5,7 @@ abstract interface class CredentialStore {
 
   Future<void> save(Session session);
 
-  Future<void> forgetToken();
+  Future<void> deleteAllButEmail();
 
   Future<void> deleteAll();
 

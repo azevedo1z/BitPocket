@@ -1,4 +1,6 @@
+import 'package:bitpocket/core/domain/bitbucket_site.dart';
 import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 sealed class AppRoute {
@@ -41,7 +43,7 @@ final class InboxRoute extends AppRoute {
 final class RepositoriesRoute extends AppRoute {
   const new();
 
-  static const path = '/repos';
+  static const path = '/$_repositoriesSegment';
 
   @override
   String get location => path;
@@ -67,17 +69,12 @@ final class RepoRoute extends AppRoute {
   const new(this.repository, {this.tab = RepoTab.pullRequests, this.branch});
 
   factory fromState(GoRouterState state) => RepoRoute(
-    RepositoryRef(
-      workspace: state.pathParameters[_workspace]!,
-      slug: state.pathParameters[_repo]!,
-    ),
+    _repositoryOf(state),
     tab: RepoTab.fromParameter(state.uri.queryParameters[_tab]),
     branch: state.uri.queryParameters[_branch],
   );
 
-  static const childPath = ':$_workspace/:$_repo';
-  static const _workspace = 'workspace';
-  static const _repo = 'repo';
+  static const childPath = ':$_workspaceParameter/:$_repositoryParameter';
   static const _tab = 'tab';
   static const _branch = 'branch';
 
@@ -87,41 +84,38 @@ final class RepoRoute extends AppRoute {
   final String? branch;
 
   @override
-  String get location =>
-      '/${Uri(pathSegments: [_repositoriesSegment, repository.workspace, repository.slug], queryParameters: _query.isEmpty ? null : _query)}';
+  String get location => _repositoryLocation(repository, const [], _query);
 
   Map<String, String> get _query => {
     if (tab != RepoTab.pullRequests) _tab: tab.parameter,
     _branch: ?branch,
   };
-
-  static final String _repositoriesSegment = RepositoriesRoute.path.substring(
-    1,
-  );
 }
 
 final class PullRequestRoute extends AppRoute {
   const new(this.repository, this.id);
 
   factory fromState(GoRouterState state) => PullRequestRoute(
-    RepositoryRef(
-      workspace: state.pathParameters[_workspace]!,
-      slug: state.pathParameters[_repo]!,
-    ),
+    _repositoryOf(state),
     int.parse(state.pathParameters[_id]!),
   );
 
-  static const path = '/repos/:$_workspace/:$_repo/pull-requests/:$_id';
-  static const _workspace = 'workspace';
-  static const _repo = 'repo';
+  static const path = '$_repositoryPath/$_pullRequestsSegment/:$_id';
   static const _id = 'id';
+
+  static String? redirectMalformedId(
+    BuildContext context,
+    GoRouterState state,
+  ) => int.tryParse(state.pathParameters[_id] ?? '') == null
+      ? InboxRoute.path
+      : null;
 
   final RepositoryRef repository;
   final int id;
 
   @override
   String get location =>
-      '/${Uri(pathSegments: ['repos', repository.workspace, repository.slug, 'pull-requests', '$id'])}';
+      _repositoryLocation(repository, [_pullRequestsSegment, '$id']);
 }
 
 final class PullRequestDiffRoute extends AppRoute {
@@ -132,29 +126,26 @@ final class PullRequestDiffRoute extends AppRoute {
     return PullRequestDiffRoute(pullRequest.repository, pullRequest.id);
   }
 
-  static const path = '${PullRequestRoute.path}/diff';
+  static const path = '${PullRequestRoute.path}/$_diffSegment';
 
   final RepositoryRef repository;
   final int id;
 
   @override
-  String get location => '${PullRequestRoute(repository, id).location}/diff';
+  String get location => _repositoryLocation(repository, [
+    _pullRequestsSegment,
+    '$id',
+    _diffSegment,
+  ]);
 }
 
 final class CommitRoute extends AppRoute {
   const new(this.repository, this.hash);
 
-  factory fromState(GoRouterState state) => CommitRoute(
-    RepositoryRef(
-      workspace: state.pathParameters[_workspace]!,
-      slug: state.pathParameters[_repo]!,
-    ),
-    state.pathParameters[_hash]!,
-  );
+  factory fromState(GoRouterState state) =>
+      CommitRoute(_repositoryOf(state), state.pathParameters[_hash]!);
 
-  static const path = '/repos/:$_workspace/:$_repo/commits/:$_hash';
-  static const _workspace = 'workspace';
-  static const _repo = 'repo';
+  static const path = '$_repositoryPath/$_commitsSegment/:$_hash';
   static const _hash = 'hash';
 
   final RepositoryRef repository;
@@ -162,23 +153,16 @@ final class CommitRoute extends AppRoute {
 
   @override
   String get location =>
-      '/${Uri(pathSegments: ['repos', repository.workspace, repository.slug, 'commits', hash])}';
+      _repositoryLocation(repository, [_commitsSegment, hash]);
 }
 
 final class PipelineRunRoute extends AppRoute {
   const new(this.repository, this.uuid);
 
-  factory fromState(GoRouterState state) => PipelineRunRoute(
-    RepositoryRef(
-      workspace: state.pathParameters[_workspace]!,
-      slug: state.pathParameters[_repo]!,
-    ),
-    state.pathParameters[_uuid]!,
-  );
+  factory fromState(GoRouterState state) =>
+      PipelineRunRoute(_repositoryOf(state), state.pathParameters[_uuid]!);
 
-  static const path = '/repos/:$_workspace/:$_repo/pipelines/:$_uuid';
-  static const _workspace = 'workspace';
-  static const _repo = 'repo';
+  static const path = '$_repositoryPath/$_pipelinesSegment/:$_uuid';
   static const _uuid = 'uuid';
 
   final RepositoryRef repository;
@@ -187,7 +171,7 @@ final class PipelineRunRoute extends AppRoute {
 
   @override
   String get location =>
-      '/${Uri(pathSegments: ['repos', repository.workspace, repository.slug, 'pipelines', uuid])}';
+      _repositoryLocation(repository, [_pipelinesSegment, uuid]);
 }
 
 final class StepLogRoute extends AppRoute {
@@ -198,7 +182,7 @@ final class StepLogRoute extends AppRoute {
     return StepLogRoute(run.repository, run.uuid, state.pathParameters[_step]!);
   }
 
-  static const path = '${PipelineRunRoute.path}/steps/:$_step';
+  static const path = '${PipelineRunRoute.path}/$_stepsSegment/:$_step';
   static const _step = 'step';
 
   final RepositoryRef repository;
@@ -206,9 +190,12 @@ final class StepLogRoute extends AppRoute {
   final String stepUuid;
 
   @override
-  String get location =>
-      '${PipelineRunRoute(repository, runUuid).location}/'
-      '${Uri(pathSegments: ['steps', stepUuid])}';
+  String get location => _repositoryLocation(repository, [
+    _pipelinesSegment,
+    runUuid,
+    _stepsSegment,
+    stepUuid,
+  ]);
 }
 
 final class PipelinesRoute extends AppRoute {
@@ -229,16 +216,48 @@ final class SettingsRoute extends AppRoute {
   String get location => path;
 }
 
-const fromParameter = 'from';
+const returnLocationParameter = 'from';
+
+const _repositoriesSegment = 'repos';
+const _pullRequestsSegment = 'pull-requests';
+const _diffSegment = 'diff';
+const _commitsSegment = 'commits';
+const _pipelinesSegment = 'pipelines';
+const _stepsSegment = 'steps';
+const _workspaceParameter = 'workspace';
+const _repositoryParameter = 'repo';
+const _repositoryPath =
+    '/$_repositoriesSegment/:$_workspaceParameter/:$_repositoryParameter';
+
+RepositoryRef _repositoryOf(GoRouterState state) => RepositoryRef(
+  workspace: state.pathParameters[_workspaceParameter]!,
+  slug: state.pathParameters[_repositoryParameter]!,
+);
+
+String _repositoryLocation(
+  RepositoryRef repository, [
+  List<String> rest = const [],
+  Map<String, String> query = const {},
+]) {
+  final uri = Uri(
+    pathSegments: [
+      _repositoriesSegment,
+      repository.workspace,
+      repository.slug,
+      ...rest,
+    ],
+    queryParameters: query.isEmpty ? null : query,
+  );
+  return '/$uri';
+}
 
 String _withFrom(String path, String? from) => Uri(
   path: path,
-  queryParameters: from == null ? null : {fromParameter: from},
+  queryParameters: from == null ? null : {returnLocationParameter: from},
 ).toString();
 
 AppRoute? routeForBitbucketUrl(Uri url) {
-  final isBitbucket =
-      url.isScheme('https') && _bitbucketHosts.contains(url.host.toLowerCase());
+  final isBitbucket = url.isScheme('https') && isBitbucketHost(url.host);
   final segments = [
     for (final segment in url.pathSegments)
       if (segment.isNotEmpty) segment,
@@ -273,8 +292,6 @@ AppRoute? routeForBitbucketUrl(Uri url) {
     _ => null,
   };
 }
-
-const _bitbucketHosts = {'bitbucket.org', 'www.bitbucket.org'};
 
 const _notWorkspaces = {
   'account',

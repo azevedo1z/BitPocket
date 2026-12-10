@@ -8,12 +8,6 @@ part 'pull_request_detail.freezed.dart';
 enum PullRequestState { open, merged, declined, superseded }
 
 @freezed
-abstract class Reviewer with _$Reviewer {
-  const factory({required UserRef user, required ReviewState state}) =
-      _Reviewer;
-}
-
-@freezed
 abstract class PullRequestDetail with _$PullRequestDetail {
   const factory({
     required RepositoryRef repository,
@@ -25,9 +19,7 @@ abstract class PullRequestDetail with _$PullRequestDetail {
     required String sourceBranch,
     required String destinationBranch,
     required String sourceCommit,
-    required String destinationCommit,
-    required DateTime updatedOn,
-    required List<Reviewer> reviewers,
+    required List<Participant> reviewers,
     required List<JiraIssue> jiraIssues,
   }) = _PullRequestDetail;
 
@@ -35,12 +27,9 @@ abstract class PullRequestDetail with _$PullRequestDetail {
 
   bool get isOpen => state == PullRequestState.open;
 
-  ReviewState reviewStateOf(String userUuid) {
-    for (final reviewer in reviewers) {
-      if (reviewer.user.uuid == userUuid) return reviewer.state;
-    }
-    return ReviewState.none;
-  }
+  int get approvals => reviewers
+      .where((reviewer) => reviewer.state == ReviewState.approved)
+      .length;
 }
 
 sealed class ActivityEntry {
@@ -51,9 +40,7 @@ sealed class ActivityEntry {
 }
 
 final class CommentActivity extends ActivityEntry {
-  const new(super.actor, super.date, this.text);
-
-  final String text;
+  const new(super.actor, super.date);
 }
 
 final class ApprovalActivity extends ActivityEntry {
@@ -69,23 +56,12 @@ final class UpdateActivity extends ActivityEntry {
 }
 
 enum MergeStrategy {
-  mergeCommit('merge_commit'),
-  squash('squash'),
-  fastForward('fast_forward'),
-  squashFastForward('squash_fast_forward'),
-  rebaseFastForward('rebase_fast_forward'),
-  rebaseMerge('rebase_merge');
-
-  new(this.apiName);
-
-  final String apiName;
-
-  static MergeStrategy? fromApiName(String name) {
-    for (final strategy in values) {
-      if (strategy.apiName == name) return strategy;
-    }
-    return null;
-  }
+  mergeCommit,
+  squash,
+  fastForward,
+  squashFastForward,
+  rebaseFastForward,
+  rebaseMerge,
 }
 
 final class MergeOptions {

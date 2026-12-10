@@ -23,7 +23,7 @@ void _serve(FakeBitbucketAdapter adapter) {
     ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', diffstatUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', openPullRequestsUrl(_repo), {'values': <Object>[]});
 }
 
@@ -101,6 +101,27 @@ void main() {
     expect(find.byType(InboxScreen), findsOneWidget);
   });
 
+  for (final location in [
+    '/repos/acme/web-app/pull-requests/not-a-number',
+    '/repos/acme/web-app/pull-requests/not-a-number/diff',
+  ]) {
+    testWidgets('$location has no pull request to show and opens the Inbox', (
+      tester,
+    ) async {
+      final app = await AppHarness.pump(
+        tester,
+        storedSession: testSession,
+        serve: _serve,
+      );
+
+      await app.go(location);
+
+      expect(tester.takeException(), isNull);
+      expect(app.location, InboxRoute.path);
+      expect(find.byType(InboxScreen), findsOneWidget);
+    });
+  }
+
   testWidgets('signed out, a link asks to sign in and keeps its target', (
     tester,
   ) async {
@@ -110,7 +131,7 @@ void main() {
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(
-      Uri.parse(app.location).queryParameters[fromParameter],
+      Uri.parse(app.location).queryParameters[returnLocationParameter],
       '/repos/acme/web-app/pull-requests/42',
     );
   });

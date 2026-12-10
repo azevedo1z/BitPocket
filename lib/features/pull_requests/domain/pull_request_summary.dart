@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'pull_request_summary.freezed.dart';
@@ -22,6 +23,17 @@ abstract class Participant with _$Participant {
   const new _();
 
   String get userUuid => user.uuid;
+
+  bool get hasReviewed => state != ReviewState.none;
+}
+
+extension Participants on Iterable<Participant> {
+  ReviewState reviewStateOf(String userUuid) {
+    for (final participant in this) {
+      if (participant.userUuid == userUuid) return participant.state;
+    }
+    return ReviewState.none;
+  }
 }
 
 @freezed
@@ -37,24 +49,16 @@ abstract class PullRequestSummary with _$PullRequestSummary {
 
   const new _();
 
-  (RepositoryRef, int) get key => (repository, id);
+  PullRequestKey get key => (repository, id);
 
-  ReviewState reviewStateOf(String userUuid) {
-    for (final participant in participants) {
-      if (participant.userUuid == userUuid) return participant.state;
-    }
-    return ReviewState.none;
-  }
+  bool get hasReviews =>
+      participants.any((participant) => participant.hasReviewed);
 
   List<Participant> reviewsWith({required String? first}) => [
     for (final participant in participants)
-      if (participant.state != ReviewState.none &&
-          participant.userUuid == first)
-        participant,
+      if (participant.hasReviewed && participant.userUuid == first) participant,
     for (final participant in participants)
-      if (participant.state != ReviewState.none &&
-          participant.userUuid != first)
-        participant,
+      if (participant.hasReviewed && participant.userUuid != first) participant,
   ];
 
   PullRequestSummary withReviewState(UserRef user, ReviewState state) {

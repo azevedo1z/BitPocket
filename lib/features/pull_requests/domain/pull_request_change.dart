@@ -1,20 +1,17 @@
-import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 
 sealed class PullRequestChange {
-  const new({required this.repository, required this.id});
+  const new({required this.pullRequest});
 
-  final RepositoryRef repository;
-  final int id;
+  final PullRequestKey pullRequest;
 
-  bool isAbout(PullRequestSummary pullRequest) =>
-      pullRequest.key == (repository, id);
+  bool isAbout(PullRequestSummary summary) => summary.key == pullRequest;
 }
 
 final class ReviewChanged extends PullRequestChange {
   const new({
-    required super.repository,
-    required super.id,
+    required super.pullRequest,
     required this.user,
     required this.state,
   });
@@ -24,5 +21,5 @@ final class ReviewChanged extends PullRequestChange {
 }
 
 final class PullRequestClosed extends PullRequestChange {
-  const new({required super.repository, required super.id});
+  const new({required super.pullRequest});
 }

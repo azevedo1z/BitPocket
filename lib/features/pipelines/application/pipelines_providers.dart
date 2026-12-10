@@ -18,6 +18,19 @@ pipelineRunsProvider = FutureProvider.autoDispose
           ref.watch(pipelineRepositoryProvider).runs(repository),
     );
 
+typedef PipelineBuildKey = (RepositoryRef, int);
+
+final FutureProviderFamily<PipelineRun?, PipelineBuildKey>
+pipelineRunOfBuildProvider = FutureProvider.autoDispose
+    .family<PipelineRun?, PipelineBuildKey>((ref, build) async {
+      final (repository, buildNumber) = build;
+      final runs = await ref.watch(pipelineRunsProvider(repository).future);
+      for (final run in runs) {
+        if (run.buildNumber == buildNumber) return run;
+      }
+      return null;
+    });
+
 final FutureProviderFamily<PipelineRun, PipelineRunKey> pipelineRunProvider =
     FutureProvider.autoDispose.family<PipelineRun, PipelineRunKey>(
       (ref, run) => ref.watch(pipelineRepositoryProvider).run(run.$1, run.$2),

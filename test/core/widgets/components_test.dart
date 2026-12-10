@@ -11,19 +11,22 @@ import 'package:bitpocket/features/pipelines/presentation/pipeline_widgets.dart'
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: child),
+    ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: child),
+      ),
     ),
   );
 
@@ -122,7 +125,7 @@ void main() {
       (ReviewState.changesRequested, StatusColors.light.warning),
     ]) {
       testWidgets('a ${state.name} review', (tester) async {
-        await pump(tester, ReviewStateIcon.mine(state));
+        await pump(tester, ReviewStateIcon(state));
 
         expect(iconColor(tester), color);
       });

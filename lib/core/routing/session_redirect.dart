@@ -4,7 +4,7 @@ String? sessionRedirect({required bool? signedIn, required Uri location}) {
   final path = location.path;
   final atGate = path == SplashRoute.path || path == LoginRoute.path;
   final target = atGate
-      ? _internalPath(location.queryParameters[fromParameter])
+      ? _internalPath(location.queryParameters[returnLocationParameter])
       : location.toString();
 
   if (signedIn == null) {

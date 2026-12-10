@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<String?> showCommentComposer(
@@ -41,17 +42,17 @@ class _CommentComposerState extends State<_CommentComposer> {
     final canSend = _text.text.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        16,
+        Spacing.lg,
         0,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
+        Spacing.lg,
+        Spacing.lg + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
           TextField(
             controller: _text,
             autofocus: true,
@@ -59,7 +60,7 @@ class _CommentComposerState extends State<_CommentComposer> {
             maxLines: 8,
             decoration: InputDecoration(hintText: l10n.commentHint),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -67,7 +68,7 @@ class _CommentComposerState extends State<_CommentComposer> {
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(l10n.cancel),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               FilledButton(
                 onPressed: canSend
                     ? () => Navigator.of(context).pop(_text.text)

@@ -321,6 +321,30 @@ void main() {
 
       expect(events, hasLength(1));
     });
+
+    test('a 401 from another host fails without ending the session', () async {
+      const storage = 'https://storage.example.com/logs/step.txt';
+      adapter
+        ..on(
+          'GET',
+          'log',
+          (_) => FakeResponse.empty(
+            HttpStatus.found,
+            headers: {'location': storage},
+          ),
+        )
+        ..on('GET', storage, (_) => FakeResponse.empty(401));
+      final events = <void>[];
+      coordinator.unauthorized.listen(events.add);
+
+      await expectLater(
+        coordinator.getRedirectedRange('log', range: 'bytes=0-9'),
+        throwsA(isA<Server>()),
+      );
+      await pumpEventQueue();
+
+      expect(events, isEmpty);
+    });
   });
 
   group('dispose', () {

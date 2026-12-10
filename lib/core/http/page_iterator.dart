@@ -11,9 +11,12 @@ final class Paginated<T> {
 }
 
 class PageIterator {
-  const new(this._coordinator);
+  const new(this._coordinator, {this.maxPages = defaultMaxPages});
+
+  static const defaultMaxPages = 500;
 
   final RequestCoordinator _coordinator;
+  final int maxPages;
 
   Future<Paginated<T>> page<T>(
     String pathOrNext,
@@ -36,7 +39,10 @@ class PageIterator {
     var current = await page(path, parse, query: query);
     final items = [...current.items];
     var next = current.next;
+    final followed = <Uri>{};
     while (next != null) {
+      final isWithinBound = followed.length + 1 < maxPages;
+      if (!isWithinBound || !followed.add(next)) throw const Server();
       current = await page(next.toString(), parse);
       items.addAll(current.items);
       next = current.next;

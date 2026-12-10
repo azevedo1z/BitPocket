@@ -1,6 +1,5 @@
 import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,8 +8,7 @@ String formatDateTime(BuildContext context, DateTime value) =>
 
 String formatRelativeTime(BuildContext context, DateTime value) {
   final l10n = AppLocalizations.of(context);
-  final now = ProviderScope.containerOf(context).read(clockProvider)();
-  final age = now.difference(value);
+  final age = currentTime(context).difference(value);
   if (age.inMinutes < 1) return l10n.relativeNow;
   if (age.inHours < 1) return l10n.relativeMinutes(age.inMinutes);
   if (age.inDays < 1) return l10n.relativeHours(age.inHours);

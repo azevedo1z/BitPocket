@@ -1,3 +1,4 @@
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,15 +11,18 @@ void Function(AsyncValue<void>?, AsyncValue<void>) showFailuresOf(
 ) => (_, next) {
   if (next is! AsyncError<void> || (_shown[next] ?? false)) return;
   _shown[next] = true;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        failureMessage(
-          AppLocalizations.of(context),
-          next.error,
-          now: DateTime.now(),
+  showFailure(context, next.error);
+};
+
+void showFailure(BuildContext context, Object error) =>
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          failureMessage(
+            AppLocalizations.of(context),
+            error,
+            now: currentTime(context),
+          ),
         ),
       ),
-    ),
-  );
-};
+    );

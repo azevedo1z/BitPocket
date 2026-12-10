@@ -1,5 +1,8 @@
+import 'package:bitpocket/core/domain/bitbucket_site.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+bool canOpenLink(Uri uri) => uri.isScheme('https');
 
 abstract interface class LinkLauncher {
   Future<void> open(Uri uri);
@@ -10,11 +13,10 @@ class UrlLinkLauncher implements LinkLauncher {
 
   @override
   Future<void> open(Uri uri) async {
-    if (!uri.isScheme('https')) return;
-    final isBitbucketPage = uri.host.toLowerCase().endsWith('bitbucket.org');
+    if (!canOpenLink(uri)) return;
     await launchUrl(
       uri,
-      mode: isBitbucketPage
+      mode: isBitbucketHost(uri.host)
           ? LaunchMode.inAppBrowserView
           : LaunchMode.externalApplication,
     );

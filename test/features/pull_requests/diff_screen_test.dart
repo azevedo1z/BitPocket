@@ -21,7 +21,7 @@ void _serve(FakeBitbucketAdapter adapter) {
   adapter
     ..onJson('GET', pullRequestUrl(_repo, 42), detail)
     ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
     ..onJson('GET', commentsUrl(_repo, 42), fixture('pullrequest_comments'))
     ..on(

@@ -53,6 +53,7 @@ void main() {
       'https://bitbucket.org/workspaces/acme',
       'https://example.com/acme/web-app/pull-requests/42',
       'https://bitbucket.org.example.com/acme/web-app/pull-requests/42',
+      'https://notbitbucket.org/acme/web-app/pull-requests/42',
       'http://bitbucket.org/acme/web-app/pull-requests/42',
     ];
 

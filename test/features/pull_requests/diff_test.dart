@@ -1,3 +1,4 @@
+import 'package:bitpocket/features/pull_requests/data/file_diff_parser.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +25,7 @@ PullRequestComment _comment(
   int id, {
   int? parent,
   int minute = 0,
-  ({String source, String destination})? revision,
+  String? revision,
 }) => PullRequestComment(
   id: id,
   parentId: parent,
@@ -96,6 +97,7 @@ void main() {
   test('a file is too large above the threshold', () {
     DiffFile file(int added) => DiffFile(
       change: FileChange.modified,
+      path: 'a',
       oldPath: 'a',
       newPath: 'a',
       linesAdded: added,
@@ -126,36 +128,15 @@ void main() {
 
     test('a thread on the current revision is not outdated, with abbreviated '
         'hashes', () {
-      final thread = threads([
-        _comment(
-          1,
-          revision: (source: 'abcdef123456', destination: '987654321'),
-        ),
-      ]).single;
+      final thread = threads([_comment(1, revision: 'abcdef123456')]).single;
 
       expect(thread.isOutdated, isFalse);
     });
 
     test('a thread made on an earlier revision is outdated', () {
-      final thread = threads([
-        _comment(
-          1,
-          revision: (source: '0000000aaaaa', destination: '987654321'),
-        ),
-      ]).single;
+      final thread = threads([_comment(1, revision: '0000000aaaaa')]).single;
 
       expect(thread.isOutdated, isTrue);
-    });
-
-    test('a target branch that moved does not make a thread outdated', () {
-      final thread = threads([
-        _comment(
-          1,
-          revision: (source: 'abcdef123456', destination: '111111111'),
-        ),
-      ]).single;
-
-      expect(thread.isOutdated, isFalse);
     });
 
     test('a reply whose parent is missing becomes a root', () {

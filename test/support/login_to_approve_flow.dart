@@ -22,7 +22,7 @@ void _serveAccountWithOnePullRequest(FakeBitbucketAdapter adapter) {
         headers: {'x-oauth-scopes': allScopesHeader},
       ),
     )
-    ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', statusesUrl(_repo, 40), {'values': <Object>[]})
     ..onJson('GET', pullRequestUrl(_repo, 42), fixture('pullrequest_detail'))
     ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})

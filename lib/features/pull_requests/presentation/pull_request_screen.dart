@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bitpocket/core/async/settled.dart';
 import 'package:bitpocket/core/auth/session_notifier.dart';
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
@@ -24,6 +25,7 @@ import 'package:bitpocket/features/pull_requests/application/pull_requests_provi
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_composer.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
@@ -64,6 +66,8 @@ class PullRequestScreen extends ConsumerWidget {
           onRefresh: () {
             ref
               ..invalidate(pullRequestActivityProvider(_key))
+              ..invalidate(commentThreadsProvider(_key))
+              ..invalidate(buildChecksProvider(_key))
               ..invalidate(buildStatusProvider(_key));
             return ref.refresh(pullRequestDetailProvider(_key).future).settled;
           },
@@ -87,96 +91,24 @@ class _DetailBody extends ConsumerWidget {
   final PullRequestDetail pullRequest;
   final PullRequestKey pullRequestKey;
 
-  Future<void> _showBuild(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    final repository = pullRequest.repository;
-
-    Future<void> openRun(int number) async {
-      final runs = await ref.read(pipelineRunsProvider(repository).future);
-      for (final run in runs) {
-        if (run.buildNumber == number) {
-          unawaited(
-            router.push(PipelineRunRoute(repository, run.uuid).location),
-          );
-          return;
-        }
-      }
-      messenger.showSnackBar(SnackBar(content: Text(l10n.pipelineNotFound)));
-    }
-
-    Future<void> guarded(Future<void> Function() action) async {
-      try {
-        await action();
-      } on ApiFailure catch (failure) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(failureMessage(l10n, failure, now: DateTime.now())),
-          ),
-        );
-      }
-    }
-
-    await guarded(() async {
-      final checks = await ref.read(buildChecksProvider(pullRequestKey).future);
-      if (checks case [BuildCheck(:final pipelineNumber?)]) {
-        await openRun(pipelineNumber);
-        return;
-      }
-      if (!context.mounted) return;
-      final chosen = await showModalBottomSheet<int>(
-        context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final check in checks)
-                ListTile(
-                  leading: BuildStatusIcon(check.status),
-                  title: Text(check.name),
-                  trailing: check.pipelineNumber == null
-                      ? null
-                      : const Icon(Icons.chevron_right_rounded),
-                  onTap: switch (check.pipelineNumber) {
-                    final number? => () => Navigator.of(context).pop(number),
-                    null => null,
-                  },
-                ),
-            ],
-          ),
-        ),
-      );
-      if (chosen != null) await openRun(chosen);
-    });
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final buildStatus =
-        ref.watch(buildStatusProvider(pullRequestKey)).value ??
-        BuildStatus.none;
     final activity = ref.watch(pullRequestActivityProvider(pullRequestKey));
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Spacing.screenEdge),
       children: [
         Text(pullRequest.title, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: Spacing.sm),
         Wrap(
-          spacing: 8,
+          spacing: Spacing.sm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PullRequestStateChip(pullRequest.state),
-            if (buildStatus != BuildStatus.none)
-              IconButton(
-                onPressed: () => unawaited(_showBuild(context, ref)),
-                icon: BuildStatusIcon(buildStatus),
-              ),
+            _BuildStatusButton(pullRequestKey),
           ],
         ),
         const SizedBox(height: Spacing.md),
@@ -202,11 +134,11 @@ class _DetailBody extends ConsumerWidget {
           destination: pullRequest.destinationBranch,
         ),
         const SizedBox(height: Spacing.md),
-        FilesChangedRow(repository: pullRequest.repository, id: pullRequest.id),
+        FilesChangedRow(pullRequestKey),
         if (pullRequest.jiraIssues.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
           Wrap(
-            spacing: 8,
+            spacing: Spacing.sm,
             children: [
               for (final issue in pullRequest.jiraIssues)
                 ActionChip(
@@ -223,7 +155,7 @@ class _DetailBody extends ConsumerWidget {
           ),
         ],
         if (pullRequest.description.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           SelectionArea(child: MarkdownText(pullRequest.description)),
         ],
         SectionHeader(l10n.reviewersTitle, inset: false),
@@ -237,7 +169,7 @@ class _DetailBody extends ConsumerWidget {
               size: 32,
             ),
             title: Text(reviewer.user.displayName),
-            trailing: ReviewStateIcon.reviewer(reviewer.state),
+            trailing: ReviewStateIcon(reviewer.state),
           ),
         SectionHeader(l10n.commentsTitle, inset: false),
         _PullRequestComments(pullRequestKey),
@@ -257,6 +189,86 @@ class _DetailBody extends ConsumerWidget {
         },
       ],
     );
+  }
+}
+
+class _BuildStatusButton extends ConsumerWidget {
+  const new(this.pullRequest);
+
+  final PullRequestKey pullRequest;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(checkedBuildStatusProvider(pullRequest));
+    if (status == BuildStatus.none) return const SizedBox.shrink();
+    return IconButton(
+      onPressed: () => unawaited(_showChecks(context, ref)),
+      icon: BuildStatusIcon(status),
+    );
+  }
+
+  Future<void> _showChecks(BuildContext context, WidgetRef ref) async {
+    final checks =
+        ref.read(buildChecksProvider(pullRequest)).value ??
+        const <BuildCheck>[];
+    final buildNumber = switch (checks) {
+      [BuildCheck(:final pipelineNumber?)] => pipelineNumber,
+      _ => await _choosePipeline(context, checks),
+    };
+    if (buildNumber == null || !context.mounted) return;
+    await _openRun(context, ref, buildNumber);
+  }
+
+  static Future<int?> _choosePipeline(
+    BuildContext context,
+    List<BuildCheck> checks,
+  ) => showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final check in checks)
+            ListTile(
+              leading: BuildStatusIcon(check.status),
+              title: Text(check.name),
+              trailing: check.pipelineNumber == null
+                  ? null
+                  : const Icon(Icons.chevron_right_rounded),
+              onTap: switch (check.pipelineNumber) {
+                final number? => () => Navigator.of(context).pop(number),
+                null => null,
+              },
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _openRun(
+    BuildContext context,
+    WidgetRef ref,
+    int buildNumber,
+  ) async {
+    final (repository, _) = pullRequest;
+    try {
+      final run = await ref.read(
+        pipelineRunOfBuildProvider((repository, buildNumber)).future,
+      );
+      if (!context.mounted) return;
+      if (run == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).pipelineNotFound),
+          ),
+        );
+        return;
+      }
+      unawaited(context.push(PipelineRunRoute(repository, run.uuid).location));
+    } on ApiFailure catch (failure) {
+      if (context.mounted) showFailure(context, failure);
+    }
   }
 }
 
@@ -292,9 +304,7 @@ class _ActionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final busy =
-        ref.watch(pullRequestActionsProvider(pullRequestKey)).isLoading ||
-        ref.watch(pullRequestDetailProvider(pullRequestKey)).isLoading;
+    final busy = ref.watch(pullRequestBusyProvider(pullRequestKey));
     final commenting = ref
         .watch(commentActionsProvider(pullRequestKey))
         .isLoading;
@@ -306,7 +316,7 @@ class _ActionBar extends ConsumerWidget {
     );
     final myReview = me == null
         ? ReviewState.none
-        : pullRequest.reviewStateOf(me);
+        : pullRequest.reviewers.reviewStateOf(me);
     final approved = myReview == ReviewState.approved;
     final changesRequested = myReview == ReviewState.changesRequested;
 
@@ -358,13 +368,12 @@ class _ActionBar extends ConsumerWidget {
       FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 
   Future<void> _comment(BuildContext context, WidgetRef ref) async {
+    final comments = ref.read(commentActionsProvider(pullRequestKey).notifier);
     final text = await showCommentComposer(
       context,
       title: AppLocalizations.of(context).commentOnPullRequest,
     );
-    if (text != null) {
-      await ref.read(commentActionsProvider(pullRequestKey).notifier).add(text);
-    }
+    if (text != null) await comments.add(text);
   }
 }
 
@@ -377,9 +386,7 @@ class _TopActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final busy =
-        ref.watch(pullRequestActionsProvider(pullRequestKey)).isLoading ||
-        ref.watch(pullRequestDetailProvider(pullRequestKey)).isLoading;
+    final busy = ref.watch(pullRequestBusyProvider(pullRequestKey));
     final actions = ref.read(
       pullRequestActionsProvider(pullRequestKey).notifier,
     );
@@ -431,9 +438,7 @@ class _TopActions extends ConsumerWidget {
       builder: (context) => _MergeDialog(
         branch: (pullRequest.repository, pullRequest.destinationBranch),
         pullRequestKey: pullRequestKey,
-        approvals: pullRequest.reviewers
-            .where((reviewer) => reviewer.state == ReviewState.approved)
-            .length,
+        approvals: pullRequest.approvals,
       ),
     );
     if (strategy != null) await actions.merge(strategy);
@@ -454,20 +459,21 @@ class _PullRequestComments extends ConsumerWidget {
     return switch (ref.watch(commentThreadsProvider(pullRequestKey))) {
       AsyncData(:final value) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final thread in value)
-            if (thread.inline == null)
+        children: switch (generalThreads(value)) {
+          [] => [Text(l10n.noComments)],
+          final general => [
+            for (final thread in general)
               CommentThreadCard(
                 thread: thread,
                 busy: busy,
                 onReply: () => unawaited(_reply(context, ref, thread)),
               ),
-          if (!value.any((thread) => thread.inline == null))
-            Text(l10n.noComments),
-        ],
+          ],
+        },
       ),
-      AsyncError(:final error) => Text(
-        failureMessage(l10n, error, now: DateTime.now()),
+      AsyncError(:final error) => InlineError(
+        error: error,
+        onRetry: () => ref.invalidate(commentThreadsProvider(pullRequestKey)),
       ),
       _ => const LinearProgressIndicator(),
     };
@@ -478,15 +484,12 @@ class _PullRequestComments extends ConsumerWidget {
     WidgetRef ref,
     CommentThread thread,
   ) async {
+    final comments = ref.read(commentActionsProvider(pullRequestKey).notifier);
     final text = await showCommentComposer(
       context,
       title: AppLocalizations.of(context).replyTo(thread.root.author),
     );
-    if (text != null) {
-      await ref
-          .read(commentActionsProvider(pullRequestKey).notifier)
-          .add(text, parentId: thread.root.id);
-    }
+    if (text != null) await comments.add(text, parentId: thread.root.id);
   }
 }
 
@@ -516,9 +519,9 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
     final allowed = options.value?.allowed ?? const <MergeStrategy>[];
     final selected = _selected ?? options.value?.preselected;
 
-    final buildStatus =
-        ref.watch(buildStatusProvider(widget.pullRequestKey)).value ??
-        BuildStatus.none;
+    final buildStatus = ref.watch(
+      checkedBuildStatusProvider(widget.pullRequestKey),
+    );
     final readiness = Padding(
       padding: const EdgeInsets.only(bottom: Spacing.sm),
       child: Row(
@@ -528,7 +531,7 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
             const SizedBox(width: Spacing.sm),
           Expanded(
             child: Text(
-              '${_buildLabel(l10n, buildStatus)} · '
+              '${buildStatusLabel(l10n, buildStatus) ?? l10n.mergeNoBuilds} · '
               '${l10n.mergeApprovals(widget.approvals)}',
             ),
           ),
@@ -550,13 +553,13 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
               for (final strategy in allowed)
                 RadioListTile<MergeStrategy>(
                   value: strategy,
-                  title: Text(mergeStrategyLabel(l10n, strategy)),
+                  title: Text(_mergeStrategyLabel(l10n, strategy)),
                 ),
             ],
           ),
         ),
         AsyncError(:final error) => Text(
-          failureMessage(l10n, error, now: DateTime.now()),
+          failureMessage(l10n, error, now: currentTime(context)),
         ),
         _ => const LinearProgressIndicator(),
       },
@@ -576,16 +579,7 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
   }
 }
 
-String _buildLabel(AppLocalizations l10n, BuildStatus status) =>
-    switch (status) {
-      BuildStatus.successful => l10n.buildSuccessful,
-      BuildStatus.failed => l10n.buildFailed,
-      BuildStatus.inProgress => l10n.buildInProgress,
-      BuildStatus.stopped => l10n.buildStopped,
-      BuildStatus.none => l10n.mergeNoBuilds,
-    };
-
-String mergeStrategyLabel(AppLocalizations l10n, MergeStrategy strategy) =>
+String _mergeStrategyLabel(AppLocalizations l10n, MergeStrategy strategy) =>
     switch (strategy) {
       MergeStrategy.mergeCommit => l10n.mergeStrategyMergeCommit,
       MergeStrategy.squash => l10n.mergeStrategySquash,

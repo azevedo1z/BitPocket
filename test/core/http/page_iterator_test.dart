@@ -91,6 +91,59 @@ void main() {
       );
       expect(harness.adapter.requests, hasLength(1));
     });
+
+    test('fails when a next link repeats', () async {
+      const second = 'https://api.bitbucket.org/2.0/repositories/ws?page=2';
+      harness.adapter
+        ..onJson('GET', 'repositories/ws', _page(['a'], next: second))
+        ..onJson('GET', 'repositories/ws?page=2', _page(['b'], next: second));
+
+      await expectLater(
+        pages.all('repositories/ws', _slug),
+        throwsA(isA<Server>()),
+      );
+      expect(harness.adapter.requests, hasLength(2));
+    });
+
+    test('fails instead of loading more than the maximum of pages', () async {
+      pages = PageIterator(harness.coordinator, maxPages: 2);
+      harness.adapter
+        ..onJson(
+          'GET',
+          'repositories/ws',
+          _page([
+            'a',
+          ], next: 'https://api.bitbucket.org/2.0/repositories/ws?page=2'),
+        )
+        ..onJson(
+          'GET',
+          'repositories/ws?page=2',
+          _page([
+            'b',
+          ], next: 'https://api.bitbucket.org/2.0/repositories/ws?page=3'),
+        );
+
+      await expectLater(
+        pages.all('repositories/ws', _slug),
+        throwsA(isA<Server>()),
+      );
+      expect(harness.adapter.requests, hasLength(2));
+    });
+
+    test('loads exactly the maximum of pages', () async {
+      pages = PageIterator(harness.coordinator, maxPages: 2);
+      harness.adapter
+        ..onJson(
+          'GET',
+          'repositories/ws',
+          _page([
+            'a',
+          ], next: 'https://api.bitbucket.org/2.0/repositories/ws?page=2'),
+        )
+        ..onJson('GET', 'repositories/ws?page=2', _page(['b']));
+
+      expect(await pages.all('repositories/ws', _slug), ['a', 'b']);
+    });
   });
 
   group('page', () {

@@ -7,20 +7,23 @@ class PreferencesStore {
 
   static String _prefix(String accountUuid) => 'acct.$accountUuid.';
 
+  static String _key(String accountUuid, String name) =>
+      '${_prefix(accountUuid)}$name';
+
   String? string(String accountUuid, String name) =>
-      _preferences.getString('${_prefix(accountUuid)}$name');
+      _preferences.getString(_key(accountUuid, name));
 
   Future<void> setString(String accountUuid, String name, String value) =>
-      _preferences.setString('${_prefix(accountUuid)}$name', value);
+      _preferences.setString(_key(accountUuid, name), value);
 
   List<String> stringList(String accountUuid, String name) =>
-      _preferences.getStringList('${_prefix(accountUuid)}$name') ?? const [];
+      _preferences.getStringList(_key(accountUuid, name)) ?? const [];
 
   Future<void> setStringList(
     String accountUuid,
     String name,
     List<String> values,
-  ) => _preferences.setStringList('${_prefix(accountUuid)}$name', values);
+  ) => _preferences.setStringList(_key(accountUuid, name), values);
 
   Future<void> clearAccount(String accountUuid) async {
     final prefix = _prefix(accountUuid);

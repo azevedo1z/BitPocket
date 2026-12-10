@@ -57,10 +57,11 @@ class RequestCoordinator {
       responseType: ResponseType.bytes,
       options: Options(
         followRedirects: false,
-        validateStatus: (status) => status != null && status < 400,
+        validateStatus: (status) =>
+            status != null && status < HttpStatus.badRequest,
       ),
     );
-    final isRedirect = (pointer.statusCode ?? 0) >= _firstRedirectStatus;
+    final isRedirect = (pointer.statusCode ?? 0) >= HttpStatus.multipleChoices;
     if (!isRedirect) return _wholeBody(pointer);
     final target = Uri.tryParse(pointer.headers.value('location') ?? '');
     if (target == null || !target.isScheme('https')) throw const Server();
@@ -72,10 +73,12 @@ class RequestCoordinator {
       options: Options(
         headers: {'range': range},
         validateStatus: (status) =>
-            status != null && (status < 300 || status == _rangeNotSatisfiable),
+            status != null &&
+            (status < HttpStatus.multipleChoices ||
+                status == HttpStatus.requestedRangeNotSatisfiable),
       ),
     );
-    if (slice.statusCode == _rangeNotSatisfiable) {
+    if (slice.statusCode == HttpStatus.requestedRangeNotSatisfiable) {
       return (bytes: const <int>[], start: 0, total: 0);
     }
     final position = _contentRange.firstMatch(
@@ -88,9 +91,6 @@ class RequestCoordinator {
       total: int.parse(position.group(2)!),
     );
   }
-
-  static const _firstRedirectStatus = 300;
-  static const _rangeNotSatisfiable = 416;
 
   static final _contentRange = RegExp(r'bytes (\d+)-\d+/(\d+)');
 
@@ -205,18 +205,22 @@ class RequestCoordinator {
   ApiFailure _fromResponse(Response<Object?>? response) {
     final data = response?.data;
     return switch (response?.statusCode) {
-      401 => _signalUnauthorized(),
-      403 => switch (data) {
+      HttpStatus.unauthorized
+          when ApiConfig.isApiUri(response!.requestOptions.uri) =>
+        _signalUnauthorized(),
+      HttpStatus.forbidden => switch (data) {
         {'error': {'detail': {'required': final List<dynamic> scopes}}} =>
           MissingScope(scopes.whereType<String>().toList()),
         _ => const Forbidden(),
       },
-      404 => const NotFound(),
-      400 || 409 => Rejected(switch (data) {
+      HttpStatus.notFound => const NotFound(),
+      HttpStatus.badRequest || HttpStatus.conflict => Rejected(switch (data) {
         {'error': {'message': final String message}} => message,
         _ => null,
       }),
-      429 => _closeGate(response!.headers.value('retry-after')),
+      HttpStatus.tooManyRequests => _closeGate(
+        response!.headers.value('retry-after'),
+      ),
       _ => const Server(),
     };
   }

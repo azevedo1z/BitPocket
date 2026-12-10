@@ -5,6 +5,7 @@ import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/features/inbox/domain/inbox.dart';
 import 'package:bitpocket/features/inbox/domain/load_inbox.dart';
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_repository.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +46,7 @@ final class _ScriptedPullRequests implements PullRequestRepository {
       throw UnimplementedError();
 
   @override
-  Future<BuildStatus> buildStatus(RepositoryRef r, int id) =>
+  Future<BuildStatus> buildStatus(PullRequestKey pullRequest) =>
       throw UnimplementedError();
 
   @override

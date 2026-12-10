@@ -50,7 +50,7 @@ class SecureCredentialStore implements CredentialStore {
   }
 
   @override
-  Future<void> forgetToken() async {
+  Future<void> deleteAllButEmail() async {
     await _storage.delete(key: _apiToken);
     await _storage.delete(key: _accountUuid);
     await _storage.delete(key: _accountName);
@@ -63,7 +63,10 @@ class SecureCredentialStore implements CredentialStore {
   Future<String?> rememberedEmail() async {
     try {
       return await _storage.read(key: _email);
-    } on PlatformException {
+    } on PlatformException catch (error) {
+      _logger.log(
+        'Secure storage read failed (${error.code}); no remembered email',
+      );
       return null;
     }
   }

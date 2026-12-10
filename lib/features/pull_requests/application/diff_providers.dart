@@ -4,6 +4,7 @@ import 'package:bitpocket/features/pull_requests/data/pull_requests_data_provide
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
@@ -21,22 +22,25 @@ final FutureProviderFamily<FileDiff, (DiffSource, String)> fileDiffProvider =
 
 final FutureProviderFamily<List<CommentThread>, PullRequestKey>
 commentThreadsProvider = FutureProvider.autoDispose
-    .family<List<CommentThread>, PullRequestKey>((ref, key) async {
-      final detail = await ref.watch(pullRequestDetailProvider(key).future);
+    .family<List<CommentThread>, PullRequestKey>((ref, pullRequest) async {
+      final sourceCommit = await ref.watch(
+        pullRequestDetailProvider(pullRequest)
+            .selectAsync((detail) => detail.sourceCommit),
+      );
       final comments = await ref
           .watch(pullRequestRepositoryProvider)
-          .comments(key.$1, key.$2);
+          .comments(pullRequest);
       return buildThreads([
         for (final comment in comments)
           if (!comment.isDeleted) comment,
-      ], currentSource: detail.sourceCommit);
+      ], currentSource: sourceCommit);
     });
 
 final ProviderFamily<Map<String, List<CommentThread>>, PullRequestKey>
 inlineThreadsProvider = Provider.autoDispose
     .family<Map<String, List<CommentThread>>, PullRequestKey>(
-      (ref, key) => inlineThreadsByPath(
-        ref.watch(commentThreadsProvider(key)).value ?? const [],
+      (ref, pullRequest) => inlineThreadsByPath(
+        ref.watch(commentThreadsProvider(pullRequest)).value ?? const [],
       ),
     );
 
@@ -55,9 +59,8 @@ class CommentActions extends AsyncNotifier<void> with SerialPullRequestAction {
 
   Future<void> add(String text, {InlineAnchor? inline, int? parentId}) =>
       runAction(
-        (repository, ref, id) => repository.addComment(
-          ref,
-          id,
+        (repository) => repository.addComment(
+          pullRequest,
           text: text.trim(),
           inline: inline,
           parentId: parentId,
@@ -65,10 +68,10 @@ class CommentActions extends AsyncNotifier<void> with SerialPullRequestAction {
       );
 
   Future<void> resolve(CommentThread thread) =>
-      runAction((r, ref, id) => r.resolveThread(ref, id, thread.root.id));
+      runAction((r) => r.resolveThread(pullRequest, thread.root.id));
 
   Future<void> unresolve(CommentThread thread) =>
-      runAction((r, ref, id) => r.unresolveThread(ref, id, thread.root.id));
+      runAction((r) => r.unresolveThread(pullRequest, thread.root.id));
 
   @override
   void onSucceeded() => ref

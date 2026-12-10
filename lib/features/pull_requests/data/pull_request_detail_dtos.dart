@@ -15,18 +15,6 @@ abstract class BranchNameDto with _$BranchNameDto {
 }
 
 @freezed
-abstract class DetailEndpointDto with _$DetailEndpointDto {
-  const factory({
-    required BranchNameDto branch,
-    required CommitHashDto commit,
-    RepositoryNameDto? repository,
-  }) = _DetailEndpointDto;
-
-  factory fromJson(Map<String, dynamic> json) =>
-      _$DetailEndpointDtoFromJson(json);
-}
-
-@freezed
 abstract class CommitHashDto with _$CommitHashDto {
   const factory({required String hash}) = _CommitHashDto;
 
@@ -34,15 +22,25 @@ abstract class CommitHashDto with _$CommitHashDto {
 }
 
 @freezed
-abstract class DetailParticipantDto with _$DetailParticipantDto {
+abstract class DetailSourceDto with _$DetailSourceDto {
   const factory({
-    required UserRefDto user,
-    required String role,
-    String? state,
-  }) = _DetailParticipantDto;
+    required BranchNameDto branch,
+    required CommitHashDto commit,
+  }) = _DetailSourceDto;
 
   factory fromJson(Map<String, dynamic> json) =>
-      _$DetailParticipantDtoFromJson(json);
+      _$DetailSourceDtoFromJson(json);
+}
+
+@freezed
+abstract class DetailDestinationDto with _$DetailDestinationDto {
+  const factory({
+    required BranchNameDto branch,
+    RepositoryNameDto? repository,
+  }) = _DetailDestinationDto;
+
+  factory fromJson(Map<String, dynamic> json) =>
+      _$DetailDestinationDtoFromJson(json);
 }
 
 @freezed
@@ -60,24 +58,16 @@ abstract class RenderedDto with _$RenderedDto {
 }
 
 @freezed
-abstract class HrefDto with _$HrefDto {
-  const factory({required String href}) = _HrefDto;
-
-  factory fromJson(Map<String, dynamic> json) => _$HrefDtoFromJson(json);
-}
-
-@freezed
 abstract class PullRequestDetailDto with _$PullRequestDetailDto {
   const factory({
     required int id,
     required String title,
     required String state,
-    required DateTime updatedOn,
     required UserRefDto author,
-    required DetailEndpointDto source,
-    required DetailEndpointDto destination,
+    required DetailSourceDto source,
+    required DetailDestinationDto destination,
     @Default('') String description,
-    @Default([]) List<DetailParticipantDto> participants,
+    @Default([]) List<ParticipantDto> participants,
     RenderedDto? rendered,
   }) = _PullRequestDetailDto;
 
@@ -86,10 +76,10 @@ abstract class PullRequestDetailDto with _$PullRequestDetailDto {
 }
 
 const pullRequestDetailFields =
-    'id,title,description,state,updated_on,'
+    'id,title,description,state,'
     'author.uuid,author.display_name,author.links.avatar.href,'
     'source.branch.name,destination.branch.name,'
-    'source.commit.hash,destination.commit.hash,'
+    'source.commit.hash,'
     'destination.repository.full_name,'
     'participants.user.uuid,participants.user.display_name,'
     'participants.user.links.avatar.href,'
@@ -124,15 +114,10 @@ extension PullRequestDetailDtoMapper on PullRequestDetailDto {
       sourceBranch: source.branch.name,
       destinationBranch: destination.branch.name,
       sourceCommit: source.commit.hash,
-      destinationCommit: destination.commit.hash,
-      updatedOn: updatedOn,
       reviewers: [
         for (final participant in participants)
           if (participant.role == 'REVIEWER' || participant.state != null)
-            Reviewer(
-              user: participant.user.toEntity(),
-              state: reviewStateFromApi(participant.state),
-            ),
+            participant.toEntity(),
       ],
       jiraIssues: jiraIssues([
         title,
@@ -173,11 +158,8 @@ abstract class RawContentDto with _$RawContentDto {
 
 @freezed
 abstract class ActivityCommentDto with _$ActivityCommentDto {
-  const factory({
-    required NameDto user,
-    required DateTime createdOn,
-    required RawContentDto content,
-  }) = _ActivityCommentDto;
+  const factory({required NameDto user, required DateTime createdOn}) =
+      _ActivityCommentDto;
 
   factory fromJson(Map<String, dynamic> json) =>
       _$ActivityCommentDtoFromJson(json);
@@ -203,7 +185,6 @@ abstract class ActivityUpdateDto with _$ActivityUpdateDto {
 
 const activityFields =
     'next,values.comment.user.display_name,values.comment.created_on,'
-    'values.comment.content.raw,'
     'values.approval.user.display_name,values.approval.date,'
     'values.changes_requested.user.display_name,values.changes_requested.date,'
     'values.update.author.display_name,values.update.date';
@@ -213,7 +194,6 @@ extension ActivityDtoMapper on ActivityDto {
     ActivityDto(comment: final c?) => CommentActivity(
       c.user.displayName,
       c.createdOn,
-      c.content.raw,
     ),
     ActivityDto(approval: final a?) => ApprovalActivity(
       a.user.displayName,
@@ -241,14 +221,28 @@ abstract class BranchMergeDto with _$BranchMergeDto {
   factory fromJson(Map<String, dynamic> json) => _$BranchMergeDtoFromJson(json);
 }
 
+extension MergeStrategyApi on MergeStrategy {
+  String get apiName => switch (this) {
+    MergeStrategy.mergeCommit => 'merge_commit',
+    MergeStrategy.squash => 'squash',
+    MergeStrategy.fastForward => 'fast_forward',
+    MergeStrategy.squashFastForward => 'squash_fast_forward',
+    MergeStrategy.rebaseFastForward => 'rebase_fast_forward',
+    MergeStrategy.rebaseMerge => 'rebase_merge',
+  };
+}
+
+MergeStrategy? mergeStrategyFromApi(String? name) {
+  for (final strategy in MergeStrategy.values) {
+    if (strategy.apiName == name) return strategy;
+  }
+  return null;
+}
+
 extension BranchMergeDtoMapper on BranchMergeDto {
   MergeOptions toEntity() => MergeOptions(
-    allowed: [
-      for (final name in mergeStrategies) ?MergeStrategy.fromApiName(name),
-    ],
-    defaultStrategy: defaultMergeStrategy == null
-        ? null
-        : MergeStrategy.fromApiName(defaultMergeStrategy!),
+    allowed: [for (final name in mergeStrategies) ?mergeStrategyFromApi(name)],
+    defaultStrategy: mergeStrategyFromApi(defaultMergeStrategy),
   );
 }
 

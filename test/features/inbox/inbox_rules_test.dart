@@ -97,8 +97,8 @@ void main() {
       ],
     );
 
-    expect(pr.reviewStateOf('{me}'), ReviewState.changesRequested);
-    expect(pr.reviewStateOf('{nobody}'), ReviewState.none);
+    expect(pr.participants.reviewStateOf('{me}'), ReviewState.changesRequested);
+    expect(pr.participants.reviewStateOf('{nobody}'), ReviewState.none);
   });
 
   group('BuildStatus.combine', () {

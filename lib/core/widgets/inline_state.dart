@@ -1,3 +1,4 @@
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
@@ -23,7 +24,7 @@ class InlineError extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListTile(
-      title: Text(failureMessage(l10n, error, now: DateTime.now())),
+      title: Text(failureMessage(l10n, error, now: currentTime(context))),
       trailing: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
     );
   }

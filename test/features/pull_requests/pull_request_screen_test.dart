@@ -13,6 +13,7 @@ import '../../support/app_harness.dart';
 import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
+import '../../support/gestures.dart';
 import '../../support/sample_account.dart';
 import '../pipelines/pipeline_payloads.dart';
 
@@ -28,9 +29,14 @@ Map<String, dynamic> _detail({String? myState, String state = 'OPEN'}) {
   return detail;
 }
 
+const _passingBuild = [
+  {'state': 'SUCCESSFUL'},
+];
+
 void _servePullRequest(
   FakeBitbucketAdapter adapter, {
   Map<String, dynamic>? detail,
+  List<Map<String, Object?>> checks = _passingBuild,
 }) {
   serveSampleAccount(adapter);
   adapter
@@ -38,25 +44,35 @@ void _servePullRequest(
     ..onJson('GET', activityUrl(_repo, 42), fixture('pullrequest_activity'))
     ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
     ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
-    ..onJson('GET', statusesUrl(_repo, 42), {
-      'values': [
-        {'state': 'SUCCESSFUL'},
-      ],
-    });
+    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': checks});
 }
 
 Future<AppHarness> _open(
   WidgetTester tester, {
   Map<String, dynamic>? detail,
+  List<Map<String, Object?>> checks = _passingBuild,
 }) async {
   final app = await AppHarness.pump(
     tester,
     storedSession: testSession,
-    serve: (adapter) => _servePullRequest(adapter, detail: detail),
+    serve: (adapter) =>
+        _servePullRequest(adapter, detail: detail, checks: checks),
   );
   await app.go(const PullRequestRoute(_webApp, 42).location);
   return app;
 }
+
+Future<void> _scrollTo(WidgetTester tester, Finder target) =>
+    tester.scrollUntilVisible(
+      target,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
 
 Finder get _approvedByMe => find.bySemanticsLabel(RegExp('You approved'));
 
@@ -127,16 +143,7 @@ void main() {
       Uri.parse('https://example.atlassian.net/browse/OPS-3'),
     ]);
 
-    await tester.scrollUntilVisible(
-      find.text('Carla Critic requested changes'),
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    await _scrollTo(tester, find.text('Carla Critic requested changes'));
     expect(find.text('Ana Author commented'), findsOneWidget);
     expect(find.text('Bruno Builder approved'), findsOneWidget);
     semantics.dispose();
@@ -170,10 +177,10 @@ void main() {
     testWidgets('opens its pipeline when the pipeline is the only check', (
       tester,
     ) async {
-      final app = await _open(tester);
-      app.adapter.onJson('GET', buildChecksUrl(_repo, 42), {
-        'values': [check('Pipeline', 'SUCCESSFUL', pipeline: 8)],
-      });
+      final app = await _open(
+        tester,
+        checks: [check('Pipeline', 'SUCCESSFUL', pipeline: 8)],
+      );
       serveRun(app.adapter, 8);
 
       await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
@@ -183,18 +190,41 @@ void main() {
       expect(find.text('Pipeline #8'), findsOneWidget);
     });
 
-    testWidgets('lists every check when there are several, so a failure '
-        'has a name', (tester) async {
-      final app = await _open(tester);
-      app.adapter.onJson('GET', buildChecksUrl(_repo, 42), {
-        'values': [
+    testWidgets('is the worst of its checks', (tester) async {
+      await _open(
+        tester,
+        checks: [
           check('Pipeline', 'SUCCESSFUL', pipeline: 8),
           check('SonarCloud', 'FAILED'),
         ],
-      });
-      serveRun(app.adapter, 8);
+      );
+
+      expect(find.bySemanticsLabel(RegExp('Build failed')), findsOneWidget);
+    });
+
+    testWidgets('opens without asking Bitbucket for the checks again', (
+      tester,
+    ) async {
+      final app = await _open(tester);
 
       await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
+      await tester.pumpAndSettle();
+
+      expect(app.adapter.countOf('GET', buildChecksUrl(_repo, 42)), 1);
+    });
+
+    testWidgets('lists every check when there are several, so a failure '
+        'has a name', (tester) async {
+      final app = await _open(
+        tester,
+        checks: [
+          check('Pipeline', 'SUCCESSFUL', pipeline: 8),
+          check('SonarCloud', 'FAILED'),
+        ],
+      );
+      serveRun(app.adapter, 8);
+
+      await tester.tap(find.bySemanticsLabel(RegExp('Build failed')));
       await tester.pumpAndSettle();
 
       expect(find.text('Pipeline'), findsOneWidget);
@@ -210,14 +240,13 @@ void main() {
     testWidgets('says so when the pipeline is not among the recent runs', (
       tester,
     ) async {
-      final app = await _open(tester);
-      app.adapter
-        ..onJson('GET', buildChecksUrl(_repo, 42), {
-          'values': [check('Pipeline', 'SUCCESSFUL', pipeline: 3)],
-        })
-        ..onJson('GET', pipelinesUrl(_repo), {
-          'values': [runJson(number: 9, branch: 'main')],
-        });
+      final app = await _open(
+        tester,
+        checks: [check('Pipeline', 'SUCCESSFUL', pipeline: 3)],
+      );
+      app.adapter.onJson('GET', pipelinesUrl(_repo), {
+        'values': [runJson(number: 9, branch: 'main')],
+      });
 
       await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
       await tester.pumpAndSettle();
@@ -270,6 +299,58 @@ void main() {
     );
     expect(find.text('Approved'), findsOneWidget);
     expect(app.adapter.countOf('GET', pullRequestUrl(_repo, 42)), 2);
+  });
+
+  testWidgets('a review action does not load the comments again', (
+    tester,
+  ) async {
+    final app = await _open(tester);
+    app.adapter
+      ..onJson('POST', pullRequestActionUrl(_repo, 42, 'approve'), {
+        'approved': true,
+      })
+      ..onJson('GET', pullRequestUrl(_repo, 42), _detail(myState: 'approved'));
+
+    await tester.tap(_approveButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Approved'), findsOneWidget);
+    expect(app.adapter.countOf('GET', commentsUrl(_repo, 42)), 1);
+  });
+
+  testWidgets('pulling to refresh loads the comments and the build again', (
+    tester,
+  ) async {
+    final app = await _open(tester);
+
+    await pullToRefresh(tester, find.byType(ListView));
+    await tester.pumpAndSettle();
+
+    expect(app.adapter.countOf('GET', commentsUrl(_repo, 42)), 2);
+    expect(app.adapter.countOf('GET', buildChecksUrl(_repo, 42)), 2);
+  });
+
+  testWidgets('comments that fail to load offer a retry', (tester) async {
+    final app = await AppHarness.pump(
+      tester,
+      storedSession: testSession,
+      serve: (adapter) {
+        _servePullRequest(adapter);
+        adapter.on(
+          'GET',
+          commentsUrl(_repo, 42),
+          (_) => FakeResponse.empty(403),
+        );
+      },
+    );
+    await app.go(const PullRequestRoute(_webApp, 42).location);
+    app.adapter.onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]});
+
+    await _scrollTo(tester, find.text('Comments'));
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No comments yet.'), findsOneWidget);
   });
 
   testWidgets('after an action the bar waits for the reloaded pull request', (
@@ -489,7 +570,9 @@ void main() {
     void serveInbox(FakeBitbucketAdapter adapter) {
       _servePullRequest(adapter, detail: _detail(myState: 'approved'));
       serveReviewing(adapter, {_repo: fixture('pullrequests_reviewing')});
-      adapter.onJson('GET', statusesUrl(_repo, 40), {'values': <Object>[]});
+      adapter
+        ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
+        ..onJson('GET', statusesUrl(_repo, 40), {'values': <Object>[]});
     }
 
     Future<AppHarness> openFromInbox(WidgetTester tester) async {

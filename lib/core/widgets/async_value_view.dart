@@ -1,3 +1,4 @@
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
@@ -55,7 +56,7 @@ class ErrorView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return _CenteredMessage(
       artwork: error is Network ? PixelArtwork.offline : PixelArtwork.alert,
-      message: failureMessage(l10n, error, now: DateTime.now()),
+      message: failureMessage(l10n, error, now: currentTime(context)),
       action: FilledButton.tonal(onPressed: onRetry, child: Text(l10n.retry)),
     );
   }

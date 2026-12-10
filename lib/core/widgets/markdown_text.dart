@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bitpocket/core/platform/link_launcher.dart';
 import 'package:bitpocket/core/theme/app_fonts.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -19,6 +20,7 @@ class MarkdownText extends ConsumerStatefulWidget {
 class _MarkdownTextState extends ConsumerState<MarkdownText> {
   late List<md.Node> _nodes = _parse(widget.data);
   final List<TapGestureRecognizer> _links = [];
+  List<Widget> _blocks = const [];
 
   static List<md.Node> _parse(String data) => md.Document(
     extensionSet: md.ExtensionSet.gitHubFlavored,
@@ -26,9 +28,22 @@ class _MarkdownTextState extends ConsumerState<MarkdownText> {
   ).parse(data);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _render();
+  }
+
+  @override
   void didUpdateWidget(MarkdownText oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.data != widget.data) _nodes = _parse(widget.data);
+    if (oldWidget.data == widget.data) return;
+    _nodes = _parse(widget.data);
+    _render();
+  }
+
+  void _render() {
+    _disposeLinks();
+    _blocks = _MarkdownRenderer(Theme.of(context), _linkTo).blocks(_nodes);
   }
 
   @override
@@ -52,15 +67,11 @@ class _MarkdownTextState extends ConsumerState<MarkdownText> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    _disposeLinks();
-    final blocks = _MarkdownRenderer(Theme.of(context), _linkTo).blocks(_nodes);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: blocks,
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: _blocks,
+  );
 }
 
 final class _MarkdownRenderer {
@@ -71,8 +82,10 @@ final class _MarkdownRenderer {
   final TapGestureRecognizer Function(Uri url) _linkTo;
   final TextStyle _body;
 
-  static const _blockGap = 8.0;
+  static const double _blockGap = Spacing.sm;
   static const _markerWidth = 24.0;
+  static const _quoteBarWidth = 3.0;
+  static const _cellPadding = 6.0;
   static const _blockTags = {
     'p',
     'h1',
@@ -200,12 +213,15 @@ final class _MarkdownRenderer {
 
   InlineSpan _link(List<md.Node>? label, String? target, TextStyle style) {
     final url = target == null ? null : Uri.tryParse(target);
-    final link = url == null ? null : _linkTo(url);
-    final linkStyle = style.copyWith(
-      color: _colors.primary,
-      decoration: TextDecoration.underline,
-      decorationColor: _colors.primary,
-    );
+    final canOpen = url != null && canOpenLink(url);
+    final link = canOpen ? _linkTo(url) : null;
+    final linkStyle = canOpen
+        ? style.copyWith(
+            color: _colors.primary,
+            decoration: TextDecoration.underline,
+            decorationColor: _colors.primary,
+          )
+        : style;
     return TextSpan(
       children: [
         for (final node in label ?? const <md.Node>[])
@@ -245,10 +261,12 @@ final class _MarkdownRenderer {
 
   Widget _quote(md.Element quote) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border(left: BorderSide(color: _colors.outline, width: 3)),
+      border: Border(
+        left: BorderSide(color: _colors.outline, width: _quoteBarWidth),
+      ),
     ),
     child: Padding(
-      padding: const EdgeInsets.only(left: 12),
+      padding: const EdgeInsets.only(left: Spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: blocks(quote.children),
@@ -259,11 +277,11 @@ final class _MarkdownRenderer {
   Widget _codeBlock(md.Element block) => DecoratedBox(
     decoration: BoxDecoration(
       color: _colors.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(Radii.small),
     ),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(Spacing.sm),
       child: Text(
         block.textContent.trimRight(),
         style: _body.merge(AppFonts.code),
@@ -291,7 +309,7 @@ final class _MarkdownRenderer {
               children: [
                 for (var column = 0; column < columns; column++)
                   Padding(
-                    padding: const EdgeInsets.all(6),
+                    padding: const EdgeInsets.all(_cellPadding),
                     child: _cell(row.children, column),
                   ),
               ],

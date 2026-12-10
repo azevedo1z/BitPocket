@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bitpocket/core/auth/session_notifier.dart';
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
@@ -133,7 +134,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               if (error != null)
-                NoticeCard(_loginErrorMessage(l10n, error), inset: false),
+                NoticeCard(
+                  _loginErrorMessage(context, l10n, error),
+                  inset: false,
+                ),
               const SizedBox(height: Spacing.xl),
               FilledButton(
                 onPressed: canSubmit ? _submit : null,
@@ -176,12 +180,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  String _loginErrorMessage(AppLocalizations l10n, Object error) =>
-      switch (error) {
-        Unauthorized() => l10n.loginErrorWrongCredentials,
-        MissingScope(:final requiredScopes) => l10n.loginErrorMissingScopes(
-          requiredScopes.join(', '),
-        ),
-        _ => failureMessage(l10n, error, now: DateTime.now()),
-      };
+  String _loginErrorMessage(
+    BuildContext context,
+    AppLocalizations l10n,
+    Object error,
+  ) => switch (error) {
+    Unauthorized() => l10n.loginErrorWrongCredentials,
+    MissingScope(:final requiredScopes) => l10n.loginErrorMissingScopes(
+      requiredScopes.join(', '),
+    ),
+    _ => failureMessage(l10n, error, now: currentTime(context)),
+  };
 }

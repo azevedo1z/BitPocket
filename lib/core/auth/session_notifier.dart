@@ -53,7 +53,7 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     if (state.value == null) return;
     state = const AsyncData(null);
     ref.read(sessionExpiredProvider.notifier).show();
-    await _forget(_store.forgetToken);
+    await _forget(_store.deleteAllButEmail);
   }
 
   Future<void> _forget(Future<void> Function() delete) async {

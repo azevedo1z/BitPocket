@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bitpocket/app/home_tab.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/features/inbox/application/inbox_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,8 +17,6 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  static const _inboxIndex = 0;
-
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -33,7 +32,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _markInboxSeenIfShown() {
-    if (widget.shell.currentIndex == _inboxIndex) {
+    if (widget.shell.currentIndex == HomeTab.inbox.index) {
       unawaited(ref.read(inboxControllerProvider.notifier).markSeen());
     }
   }
@@ -46,6 +45,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 
+  static Widget _icon(HomeTab tab, IconData icon, int newCount) =>
+      tab == HomeTab.inbox
+      ? Badge.count(
+          count: newCount,
+          isLabelVisible: newCount > 0,
+          child: Icon(icon),
+        )
+      : Icon(icon);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -56,34 +64,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         selectedIndex: widget.shell.currentIndex,
         onDestinationSelected: _select,
         destinations: [
-          NavigationDestination(
-            icon: Badge.count(
-              count: newCount,
-              isLabelVisible: newCount > 0,
-              child: const Icon(Icons.inbox_outlined),
+          for (final tab in HomeTab.values)
+            NavigationDestination(
+              icon: _icon(tab, tab.icon, newCount),
+              selectedIcon: _icon(tab, tab.selectedIcon, newCount),
+              label: tab.label(l10n),
             ),
-            selectedIcon: Badge.count(
-              count: newCount,
-              isLabelVisible: newCount > 0,
-              child: const Icon(Icons.inbox_rounded),
-            ),
-            label: l10n.navInbox,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.folder_outlined),
-            selectedIcon: const Icon(Icons.folder_rounded),
-            label: l10n.navRepositories,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.play_circle_outline_rounded),
-            selectedIcon: const Icon(Icons.play_circle_rounded),
-            label: l10n.navPipelines,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings_rounded),
-            label: l10n.navSettings,
-          ),
         ],
       ),
     );

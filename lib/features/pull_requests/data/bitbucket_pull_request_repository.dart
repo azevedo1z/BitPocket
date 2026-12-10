@@ -5,6 +5,7 @@ import 'package:bitpocket/core/http/json_parsing.dart';
 import 'package:bitpocket/core/http/page_iterator.dart';
 import 'package:bitpocket/core/http/request_coordinator.dart';
 import 'package:bitpocket/features/pull_requests/data/diff_dtos.dart';
+import 'package:bitpocket/features/pull_requests/data/file_diff_parser.dart';
 import 'package:bitpocket/features/pull_requests/data/pull_request_detail_dtos.dart';
 import 'package:bitpocket/features/pull_requests/data/pull_request_dtos.dart';
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
@@ -12,6 +13,7 @@ import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_repository.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 
@@ -60,43 +62,41 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
   );
 
   @override
-  Future<BuildStatus> buildStatus(RepositoryRef repository, int id) async {
-    final page = await _pages.page(
-      '${repositoryPath(repository)}/pullrequests/$id/statuses',
-      BuildStatusDto.fromJson,
-      query: {'pagelen': _statusPageLength, 'fields': buildStatusFields},
-    );
-    return BuildStatus.combine(page.items.map((status) => status.toEntity()));
+  Future<BuildStatus> buildStatus(PullRequestKey pullRequest) async {
+    final checks = await _checks(pullRequest, fields: buildStatusFields);
+    return BuildStatus.combine(checks.map((check) => check.status));
   }
 
   @override
-  Future<List<BuildCheck>> buildChecks(RepositoryRef repository, int id) async {
+  Future<List<BuildCheck>> buildChecks(PullRequestKey pullRequest) =>
+      _checks(pullRequest, fields: buildCheckFields);
+
+  Future<List<BuildCheck>> _checks(
+    PullRequestKey pullRequest, {
+    required String fields,
+  }) async {
     final page = await _pages.page(
-      '${repositoryPath(repository)}/pullrequests/$id/statuses',
+      '${_pullRequestPath(pullRequest)}/statuses',
       BuildCheckDto.fromJson,
-      query: {'pagelen': _statusPageLength, 'fields': buildCheckFields},
+      query: {'pagelen': _statusPageLength, 'fields': fields},
     );
     return [for (final check in page.items) check.toEntity()];
   }
 
   @override
-  Future<PullRequestDetail> detail(RepositoryRef repository, int id) async {
+  Future<PullRequestDetail> detail(PullRequestKey pullRequest) async {
     final json = await _coordinator.getJson(
-      _pullRequestPath(repository, id),
+      _pullRequestPath(pullRequest),
       query: {'fields': pullRequestDetailFields},
     );
     final dto = parseOrServerFailure(json, PullRequestDetailDto.fromJson);
-    try {
-      return dto.toEntity();
-    } on FormatException {
-      throw const Server();
-    }
+    return _orServerFailure<PullRequestDetail>(dto.toEntity);
   }
 
   @override
-  Future<List<ActivityEntry>> activity(RepositoryRef repository, int id) async {
+  Future<List<ActivityEntry>> activity(PullRequestKey pullRequest) async {
     final page = await _pages.page(
-      '${_pullRequestPath(repository, id)}/activity',
+      '${_pullRequestPath(pullRequest)}/activity',
       ActivityDto.fromJson,
       query: {'pagelen': _pageLength, 'fields': activityFields},
     );
@@ -104,36 +104,31 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
   }
 
   @override
-  Future<void> approve(RepositoryRef repository, int id) =>
-      _coordinator.postJson('${_pullRequestPath(repository, id)}/approve');
+  Future<void> approve(PullRequestKey pullRequest) =>
+      _coordinator.postJson('${_pullRequestPath(pullRequest)}/approve');
 
   @override
-  Future<void> unapprove(RepositoryRef repository, int id) =>
-      _coordinator.delete('${_pullRequestPath(repository, id)}/approve');
+  Future<void> unapprove(PullRequestKey pullRequest) =>
+      _coordinator.delete('${_pullRequestPath(pullRequest)}/approve');
 
   @override
-  Future<void> requestChanges(RepositoryRef repository, int id) => _coordinator
-      .postJson('${_pullRequestPath(repository, id)}/request-changes');
+  Future<void> requestChanges(PullRequestKey pullRequest) =>
+      _coordinator.postJson('${_pullRequestPath(pullRequest)}/request-changes');
 
   @override
-  Future<void> removeChangeRequest(RepositoryRef repository, int id) =>
-      _coordinator.delete(
-        '${_pullRequestPath(repository, id)}/request-changes',
+  Future<void> removeChangeRequest(PullRequestKey pullRequest) =>
+      _coordinator.delete('${_pullRequestPath(pullRequest)}/request-changes');
+
+  @override
+  Future<void> decline(PullRequestKey pullRequest) =>
+      _coordinator.postJson('${_pullRequestPath(pullRequest)}/decline');
+
+  @override
+  Future<void> merge(PullRequestKey pullRequest, MergeStrategy strategy) =>
+      _coordinator.postJson(
+        '${_pullRequestPath(pullRequest)}/merge',
+        body: {'type': 'pullrequest', 'merge_strategy': strategy.apiName},
       );
-
-  @override
-  Future<void> decline(RepositoryRef repository, int id) =>
-      _coordinator.postJson('${_pullRequestPath(repository, id)}/decline');
-
-  @override
-  Future<void> merge(
-    RepositoryRef repository,
-    int id,
-    MergeStrategy strategy,
-  ) => _coordinator.postJson(
-    '${_pullRequestPath(repository, id)}/merge',
-    body: {'type': 'pullrequest', 'merge_strategy': strategy.apiName},
-  );
 
   @override
   Future<MergeOptions> mergeOptions(
@@ -155,7 +150,9 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
       DiffstatDto.fromJson,
       query: {'pagelen': _diffstatPageLength, 'fields': diffstatFields},
     );
-    return [for (final file in files) file.toEntity()];
+    return _orServerFailure<List<DiffFile>>(
+      () => [for (final file in files) file.toEntity()],
+    );
   }
 
   @override
@@ -169,20 +166,17 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
 
   static String _diffPath(DiffSource source, String endpoint) =>
       switch (source) {
-        PullRequestDiff(:final repository, :final id) =>
-          '${_pullRequestPath(repository, id)}/$endpoint',
+        PullRequestDiff(:final pullRequest) =>
+          '${_pullRequestPath(pullRequest)}/$endpoint',
         CommitDiff(:final repository, :final hash) =>
           '${repositoryPath(repository)}/$endpoint/'
               '${Uri.encodeComponent(hash)}',
       };
 
   @override
-  Future<List<PullRequestComment>> comments(
-    RepositoryRef repository,
-    int id,
-  ) async {
+  Future<List<PullRequestComment>> comments(PullRequestKey pullRequest) async {
     final comments = await _pages.all(
-      '${_pullRequestPath(repository, id)}/comments',
+      '${_pullRequestPath(pullRequest)}/comments',
       CommentDto.fromJson,
       query: {'pagelen': _commentPageLength, 'fields': commentFields},
     );
@@ -191,13 +185,12 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
 
   @override
   Future<void> addComment(
-    RepositoryRef repository,
-    int id, {
+    PullRequestKey pullRequest, {
     required String text,
     InlineAnchor? inline,
     int? parentId,
   }) => _coordinator.postJson(
-    '${_pullRequestPath(repository, id)}/comments',
+    '${_pullRequestPath(pullRequest)}/comments',
     body: {
       'content': {'raw': text},
       if (inline != null)
@@ -211,21 +204,20 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
   );
 
   @override
-  Future<void> resolveThread(RepositoryRef repository, int id, int commentId) =>
-      _coordinator.postJson(_resolvePath(repository, id, commentId));
+  Future<void> resolveThread(PullRequestKey pullRequest, int commentId) =>
+      _coordinator.postJson(_resolvePath(pullRequest, commentId));
 
   @override
-  Future<void> unresolveThread(
-    RepositoryRef repository,
-    int id,
-    int commentId,
-  ) => _coordinator.delete(_resolvePath(repository, id, commentId));
+  Future<void> unresolveThread(PullRequestKey pullRequest, int commentId) =>
+      _coordinator.delete(_resolvePath(pullRequest, commentId));
 
-  static String _resolvePath(RepositoryRef repository, int id, int comment) =>
-      '${_pullRequestPath(repository, id)}/comments/$comment/resolve';
+  static String _resolvePath(PullRequestKey pullRequest, int comment) =>
+      '${_pullRequestPath(pullRequest)}/comments/$comment/resolve';
 
-  static String _pullRequestPath(RepositoryRef repository, int id) =>
-      '${repositoryPath(repository)}/pullrequests/$id';
+  static String _pullRequestPath(PullRequestKey pullRequest) {
+    final (repository, id) = pullRequest;
+    return '${repositoryPath(repository)}/pullrequests/$id';
+  }
 
   Future<List<PullRequestSummary>> _list(
     String path,
@@ -236,8 +228,14 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
       PullRequestSummaryDto.fromJson,
       query: query,
     );
+    return _orServerFailure<List<PullRequestSummary>>(
+      () => [for (final dto in pullRequests) dto.toEntity()],
+    );
+  }
+
+  static T _orServerFailure<T>(T Function() map) {
     try {
-      return [for (final dto in pullRequests) dto.toEntity()];
+      return map();
     } on FormatException {
       throw const Server();
     }

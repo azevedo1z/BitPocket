@@ -7,6 +7,7 @@ import 'package:bitpocket/features/pull_requests/domain/diff.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/domain/jira_issues.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,7 +18,8 @@ import '../../support/json_paths.dart';
 
 const _repo = 'acme/web-app';
 const _webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
-const _diff = DiffSource.pullRequest(_webApp, 42);
+const PullRequestKey _pullRequest = (_webApp, 42);
+const _diff = DiffSource.pullRequest(_pullRequest);
 const _me = '{11111111-1111-4111-8111-111111111111}';
 
 const _ana = UserRef(
@@ -39,12 +41,8 @@ Map<String, Object> _commentLinkedTo(String codeHref) => {
   ],
 };
 
-(Type, String, DateTime, String?) _summaryOf(ActivityEntry entry) => (
-  entry.runtimeType,
-  entry.actor,
-  entry.date,
-  entry is CommentActivity ? entry.text : null,
-);
+(Type, String, DateTime) _summaryOf(ActivityEntry entry) =>
+    (entry.runtimeType, entry.actor, entry.date);
 
 (FileChange, String?, String?, int, int) _fileSummaryOf(DiffFile file) => (
   file.change,
@@ -101,10 +99,16 @@ void main() {
         final pullRequests = await repository.reviewing(_webApp, userUuid: _me);
 
         expect(
-          [for (final pr in pullRequests) (pr.id, pr.reviewStateOf(_me))],
+          [
+            for (final pr in pullRequests)
+              (pr.id, pr.participants.reviewStateOf(_me)),
+          ],
           [(42, ReviewState.approved), (40, ReviewState.changesRequested)],
         );
-        expect(pullRequests.first.reviewStateOf(_ana.uuid), ReviewState.none);
+        expect(
+          pullRequests.first.participants.reviewStateOf(_ana.uuid),
+          ReviewState.none,
+        );
       },
     );
 
@@ -134,7 +138,7 @@ void main() {
         fixture('pullrequest_detail'),
       );
 
-      final detail = await repository.detail(_webApp, 42);
+      final detail = await repository.detail(_pullRequest);
 
       expect(
         detail,
@@ -148,14 +152,12 @@ void main() {
           sourceBranch: 'feature/APP-12-retry',
           destinationBranch: 'main',
           sourceCommit: 'aaaaaaaaaaaa1111111111111111111111111111',
-          destinationCommit: 'bbbbbbbbbbbb2222222222222222222222222222',
-          updatedOn: DateTime.utc(2026, 12, 4, 15, 30),
           reviewers: const [
-            Reviewer(
+            Participant(
               user: UserRef(uuid: _me, displayName: 'Test Reviewer'),
               state: ReviewState.none,
             ),
-            Reviewer(
+            Participant(
               user: UserRef(
                 uuid: '{bbbbbbbb-0000-4000-8000-000000000002}',
                 displayName: 'Bruno Builder',
@@ -190,7 +192,7 @@ void main() {
           fixture('pullrequest_detail')..['state'] = apiState,
         );
 
-        expect((await repository.detail(_webApp, 42)).state, state);
+        expect((await repository.detail(_pullRequest)).state, state);
       });
     }
 
@@ -211,7 +213,7 @@ void main() {
           withoutKey(fixture('pullrequest_detail'), optional),
         );
 
-        final detail = await repository.detail(_webApp, 42);
+        final detail = await repository.detail(_pullRequest);
 
         expect(detail.id, 42);
       });
@@ -224,7 +226,10 @@ void main() {
         withoutKey(fixture('pullrequest_detail'), 'destination.repository'),
       );
 
-      await expectLater(repository.detail(_webApp, 42), throwsA(isA<Server>()));
+      await expectLater(
+        repository.detail(_pullRequest),
+        throwsA(isA<Server>()),
+      );
     });
   });
 
@@ -236,27 +241,16 @@ void main() {
         fixture('pullrequest_activity'),
       );
 
-      final activity = await repository.activity(_webApp, 42);
+      final activity = await repository.activity(_pullRequest);
 
       expect(activity.map(_summaryOf), [
-        (
-          CommentActivity,
-          'Ana Author',
-          DateTime.utc(2026, 12, 4, 15),
-          'Ready for another look.',
-        ),
-        (
-          ApprovalActivity,
-          'Bruno Builder',
-          DateTime.utc(2026, 12, 4, 14),
-          null,
-        ),
-        (UpdateActivity, 'Ana Author', DateTime.utc(2026, 12, 4, 13), null),
+        (CommentActivity, 'Ana Author', DateTime.utc(2026, 12, 4, 15)),
+        (ApprovalActivity, 'Bruno Builder', DateTime.utc(2026, 12, 4, 14)),
+        (UpdateActivity, 'Ana Author', DateTime.utc(2026, 12, 4, 13)),
         (
           ChangesRequestedActivity,
           'Carla Critic',
           DateTime.utc(2026, 12, 3, 10),
-          null,
         ),
       ]);
     });
@@ -266,7 +260,6 @@ void main() {
       ('values.approval', 3),
       ('values.changes_requested', 3),
       ('values.update', 3),
-      ('values.comment.content.raw', 4),
     ]) {
       test('without "$optional" the other entries still show', () async {
         harness.adapter.onJson(
@@ -275,7 +268,7 @@ void main() {
           withoutKey(fixture('pullrequest_activity'), optional),
         );
 
-        expect(await repository.activity(_webApp, 42), hasLength(shown));
+        expect(await repository.activity(_pullRequest), hasLength(shown));
       });
     }
   });
@@ -288,7 +281,7 @@ void main() {
         fixture('pullrequest_comments'),
       );
 
-      final comments = await repository.comments(_webApp, 42);
+      final comments = await repository.comments(_pullRequest);
       final byId = {for (final comment in comments) comment.id: comment};
 
       expect(byId.keys, [101, 102, 90, 80, 70]);
@@ -326,12 +319,9 @@ void main() {
           _commentLinkedTo(codeHref),
         );
 
-        final comment = (await repository.comments(_webApp, 42)).single;
+        final comment = (await repository.comments(_pullRequest)).single;
 
-        expect(comment.revision, (
-          source: 'aaaaaaaaaaaa',
-          destination: 'bbbbbbbbbbbb',
-        ));
+        expect(comment.revision, 'aaaaaaaaaaaa');
       });
     }
 
@@ -342,7 +332,7 @@ void main() {
         fixture('pullrequest_comments'),
       );
 
-      final comments = await repository.comments(_webApp, 42);
+      final comments = await repository.comments(_pullRequest);
 
       expect(comments.singleWhere((c) => c.id == 80).revision, isNull);
     });
@@ -355,7 +345,7 @@ void main() {
       };
       harness.adapter.onJson('GET', commentsUrl(_repo, 42), payload);
 
-      final comments = await repository.comments(_webApp, 42);
+      final comments = await repository.comments(_pullRequest);
 
       expect(
         [
@@ -383,7 +373,7 @@ void main() {
           withoutKey(fixture('pullrequest_comments'), optional),
         );
 
-        expect(await repository.comments(_webApp, 42), hasLength(5));
+        expect(await repository.comments(_pullRequest), hasLength(5));
       });
     }
   });
@@ -418,11 +408,20 @@ void main() {
       expect(files.last.path, 'lib/gone.dart');
     });
 
+    test('a file with neither path is a Server failure', () async {
+      harness.adapter.onJson('GET', diffstatUrl(_repo, 42), {
+        'values': [
+          {'status': 'modified', 'lines_added': 1, 'lines_removed': 0},
+        ],
+      });
+
+      await expectLater(repository.diffstat(_diff), throwsA(isA<Server>()));
+    });
+
     for (final optional in [
       'values.lines_added',
       'values.lines_removed',
       'values.old',
-      'values.new',
     ]) {
       test('still lists every file without "$optional"', () async {
         harness.adapter.onJson(
@@ -453,7 +452,7 @@ void main() {
           ],
         });
 
-        expect(await repository.buildStatus(_webApp, 42), combined);
+        expect(await repository.buildStatus(_pullRequest), combined);
       });
     }
   });
@@ -536,7 +535,7 @@ void main() {
           ],
         });
 
-        final checks = await repository.buildChecks(_webApp, 42);
+        final checks = await repository.buildChecks(_pullRequest);
 
         expect(
           [

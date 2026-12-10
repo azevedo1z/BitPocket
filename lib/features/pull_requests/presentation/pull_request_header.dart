@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_fonts.dart';
@@ -9,6 +8,7 @@ import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,10 +110,9 @@ class _BranchPill extends StatelessWidget {
 }
 
 class FilesChangedRow extends ConsumerWidget {
-  const new({required this.repository, required this.id, super.key});
+  const new(this.pullRequest, {super.key});
 
-  final RepositoryRef repository;
-  final int id;
+  final PullRequestKey pullRequest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,7 +120,7 @@ class FilesChangedRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final status = StatusColors.of(context);
     final files = ref
-        .watch(diffstatProvider(DiffSource.pullRequest(repository, id)))
+        .watch(diffstatProvider(DiffSource.pullRequest(pullRequest)))
         .value;
     final added = files?.fold(0, (sum, file) => sum + file.linesAdded);
     final removed = files?.fold(0, (sum, file) => sum + file.linesRemoved);
@@ -151,9 +150,12 @@ class FilesChangedRow extends ConsumerWidget {
                   style: theme.textTheme.bodySmall,
                 ),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => unawaited(
-            context.push(PullRequestDiffRoute(repository, id).location),
-          ),
+          onTap: () {
+            final (repository, id) = pullRequest;
+            unawaited(
+              context.push(PullRequestDiffRoute(repository, id).location),
+            );
+          },
         ),
       ),
     );

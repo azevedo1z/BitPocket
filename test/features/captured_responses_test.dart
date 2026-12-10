@@ -21,6 +21,7 @@ void main() {
   const repoRef = RepositoryRef(workspace: 'acme', slug: 'repo-2');
   const me = '{00000000-0000-4000-8000-000000000001}';
   const id = 1;
+  const pullRequest = (repoRef, id);
 
   late HttpHarness harness;
   late BitbucketPullRequestRepository pullRequests;
@@ -79,19 +80,19 @@ void main() {
           ..onJson('GET', diffstatUrl(repo, id), captured('diffstat_$state'))
           ..onJson('GET', statusesUrl(repo, id), captured('statuses_$state'));
 
-        final detail = await pullRequests.detail(repoRef, id);
-        final comments = await pullRequests.comments(repoRef, id);
+        final detail = await pullRequests.detail(pullRequest);
+        final comments = await pullRequests.comments(pullRequest);
 
         expect(detail.state, expected);
-        expect(await pullRequests.activity(repoRef, id), hasLength(12));
+        expect(await pullRequests.activity(pullRequest), hasLength(12));
         expect(comments, hasLength(greaterThanOrEqualTo(12)));
         expect(
           await pullRequests.diffstat(
-            const DiffSource.pullRequest(repoRef, id),
+            const DiffSource.pullRequest(pullRequest),
           ),
           hasLength(6),
         );
-        await pullRequests.buildStatus(repoRef, id);
+        await pullRequests.buildStatus(pullRequest);
       });
     }
 
@@ -104,7 +105,7 @@ void main() {
       );
 
       final inline = [
-        for (final comment in await pullRequests.comments(repoRef, id))
+        for (final comment in await pullRequests.comments(pullRequest))
           if (comment.inline != null) comment,
       ];
 

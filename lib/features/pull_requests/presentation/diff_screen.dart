@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
@@ -11,10 +12,10 @@ import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
-import 'package:bitpocket/features/pull_requests/application/pull_request_detail_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/presentation/code_highlighter.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_composer.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
@@ -78,8 +79,7 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
 
   PullRequestKey get _key => (widget.route.repository, widget.route.id);
 
-  DiffSource get _source =>
-      DiffSource.pullRequest(widget.route.repository, widget.route.id);
+  DiffSource get _source => DiffSource.pullRequest(_key);
 
   CommentActions get _comments =>
       ref.read(commentActionsProvider(_key).notifier);
@@ -88,22 +88,24 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
 
   void _commentOn(DiffFile file, DiffLine line) => unawaited(() async {
     if (_isCommenting) return;
+    final comments = _comments;
     final anchor = anchorFor(file.path, line);
     final text = await showCommentComposer(
       context,
       title: AppLocalizations.of(context)
           .commentOnLine(file.path, (anchor.to ?? anchor.from)!),
     );
-    if (text != null) await _comments.add(text, inline: anchor);
+    if (text != null) await comments.add(text, inline: anchor);
   }());
 
   void _reply(CommentThread thread) => unawaited(() async {
     if (_isCommenting) return;
+    final comments = _comments;
     final text = await showCommentComposer(
       context,
       title: AppLocalizations.of(context).replyTo(thread.root.author),
     );
-    if (text != null) await _comments.add(text, parentId: thread.root.id);
+    if (text != null) await comments.add(text, parentId: thread.root.id);
   }());
 
   void _toggleResolved(CommentThread thread) => unawaited(
@@ -238,15 +240,19 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
     super.dispose();
   }
 
-  void _followAll() => _expand(expanded: widget.allExpanded!.value);
+  void _followAll() => widget.allExpanded!.value ? _expand() : _collapse();
 
-  void _toggle() => _expand(expanded: !_expanded);
+  void _toggle() => _expanded ? _collapse() : _expand();
 
-  void _expand({required bool expanded}) {
-    if (expanded == _expanded) return;
+  void _expand() {
+    if (_expanded) return;
+    setState(() => _expanded = true);
+  }
+
+  void _collapse() {
+    if (!_expanded) return;
     setState(() {
-      _expanded = expanded;
-      if (expanded) return;
+      _expanded = false;
       _rows = null;
       _highlights.clear();
     });
@@ -275,7 +281,7 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
       AsyncData(value: TextDiff(:final hunks)) => _lines(context, hunks),
       AsyncError(:final error) => SliverToBoxAdapter(
         child: ListTile(
-          title: Text(failureMessage(l10n, error, now: DateTime.now())),
+          title: Text(failureMessage(l10n, error, now: currentTime(context))),
           trailing: TextButton(
             onPressed: () => ref.invalidate(diff),
             child: Text(l10n.retry),
@@ -294,7 +300,7 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
   Widget _lines(BuildContext context, List<DiffHunk> hunks) {
     final actions = widget.actions;
     final pullRequest = switch (widget.source) {
-      PullRequestDiff(:final repository, :final id) => (repository, id),
+      PullRequestDiff(:final pullRequest) => pullRequest,
       CommitDiff() => null,
     };
     final threads = pullRequest == null || actions == null
@@ -308,7 +314,7 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
     final look = _DiffLook.of(context, lineNumberDigits: rows.lineNumberDigits);
     final language = CodeHighlighter.languageFor(_file.path);
     final highlighter = ref.read(codeHighlighterProvider);
-    _highlights.keepFor(look);
+    _highlights.keepFor(look.code, look.brightness);
 
     return SliverList.builder(
       itemCount: rows.all.length,
@@ -408,12 +414,13 @@ final class _ThreadRow extends _Row {
 
 final class _HighlightCache {
   final Map<DiffLine, TextSpan> _spans = Map.identity();
-  _DiffLook? _look;
+  (TextStyle, Brightness)? _style;
 
-  void keepFor(_DiffLook look) {
-    if (_look == look) return;
+  void keepFor(TextStyle base, Brightness brightness) {
+    final style = (base, brightness);
+    if (_style == style) return;
     _spans.clear();
-    _look = look;
+    _style = style;
   }
 
   TextSpan of(DiffLine line, TextSpan Function() highlight) =>
@@ -422,7 +429,6 @@ final class _HighlightCache {
   void clear() => _spans.clear();
 }
 
-@immutable
 final class _DiffLook {
   const new _({
     required this.code,
@@ -503,30 +509,6 @@ final class _DiffLook {
     return characterWidth *
         (columns > _maxIndentColumns ? _maxIndentColumns : columns);
   }
-
-  @override
-  bool operator ==(Object other) =>
-      other is _DiffLook &&
-      other.code == code &&
-      other.lineNumberWidth == lineNumberWidth &&
-      other.brightness == brightness &&
-      other.added == added &&
-      other.removed == removed &&
-      other.context == context &&
-      other.hunkBackground == hunkBackground &&
-      other.hunkText == hunkText;
-
-  @override
-  int get hashCode => Object.hash(
-    code,
-    lineNumberWidth,
-    brightness,
-    added,
-    removed,
-    context,
-    hunkBackground,
-    hunkText,
-  );
 }
 
 class _FileHeader extends StatelessWidget {

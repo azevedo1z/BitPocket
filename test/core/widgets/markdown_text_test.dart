@@ -66,6 +66,63 @@ void main() {
     expect(links.opened, [Uri.parse('https://example.com/docs')]);
   });
 
+  testWidgets('a link the app cannot open reads as plain text', (tester) async {
+    await pumpMarkdown(tester, 'Write to [the team](mailto:team@example.com).');
+
+    final paragraph = tester.widget<RichText>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText() == 'Write to the team.',
+      ),
+    );
+    final recognizers = <GestureRecognizer?>[];
+    paragraph.text.visitChildren((span) {
+      if (span is TextSpan) recognizers.add(span.recognizer);
+      return true;
+    });
+
+    expect(recognizers.nonNulls, isEmpty);
+    expect(
+      styleOf(tester, 'the team')?.decoration,
+      isNot(TextDecoration.underline),
+    );
+  });
+
+  testWidgets('a rebuild with the same text keeps what was rendered', (
+    tester,
+  ) async {
+    await pumpMarkdown(tester, 'See [the docs](https://example.com/docs).');
+    final before = tester.widget<Column>(find.byType(Column)).children;
+
+    await pumpMarkdown(tester, 'See [the docs](https://example.com/docs).');
+
+    expect(tester.widget<Column>(find.byType(Column)).children, same(before));
+  });
+
+  testWidgets('a theme change renders the text again', (tester) async {
+    Future<void> pumpIn(ThemeData theme) => tester.pumpWidget(
+      ProviderScope(
+        overrides: [linkLauncherProvider.overrideWithValue(links)],
+        child: MaterialApp(
+          theme: theme,
+          home: const Scaffold(body: MarkdownText('[docs](https://a.dev)')),
+        ),
+      ),
+    );
+    await pumpIn(ThemeData.light());
+    final lightLink = styleOf(tester, 'docs')?.color;
+
+    await pumpIn(ThemeData.dark());
+    await tester.pumpAndSettle();
+
+    expect(lightLink, ThemeData.light().colorScheme.primary);
+    expect(
+      styleOf(tester, 'docs')?.color,
+      ThemeData.dark().colorScheme.primary,
+    );
+  });
+
   testWidgets('lists show bullets, numbers and task boxes', (tester) async {
     await pumpMarkdown(
       tester,

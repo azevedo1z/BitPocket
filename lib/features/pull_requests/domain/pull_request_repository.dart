@@ -4,6 +4,7 @@ import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 
 abstract interface class PullRequestRepository {
@@ -19,25 +20,25 @@ abstract interface class PullRequestRepository {
     required String userUuid,
   });
 
-  Future<BuildStatus> buildStatus(RepositoryRef repository, int id);
+  Future<BuildStatus> buildStatus(PullRequestKey pullRequest);
 
-  Future<List<BuildCheck>> buildChecks(RepositoryRef repository, int id);
+  Future<List<BuildCheck>> buildChecks(PullRequestKey pullRequest);
 
-  Future<PullRequestDetail> detail(RepositoryRef repository, int id);
+  Future<PullRequestDetail> detail(PullRequestKey pullRequest);
 
-  Future<List<ActivityEntry>> activity(RepositoryRef repository, int id);
+  Future<List<ActivityEntry>> activity(PullRequestKey pullRequest);
 
-  Future<void> approve(RepositoryRef repository, int id);
+  Future<void> approve(PullRequestKey pullRequest);
 
-  Future<void> unapprove(RepositoryRef repository, int id);
+  Future<void> unapprove(PullRequestKey pullRequest);
 
-  Future<void> requestChanges(RepositoryRef repository, int id);
+  Future<void> requestChanges(PullRequestKey pullRequest);
 
-  Future<void> removeChangeRequest(RepositoryRef repository, int id);
+  Future<void> removeChangeRequest(PullRequestKey pullRequest);
 
-  Future<void> decline(RepositoryRef repository, int id);
+  Future<void> decline(PullRequestKey pullRequest);
 
-  Future<void> merge(RepositoryRef repository, int id, MergeStrategy strategy);
+  Future<void> merge(PullRequestKey pullRequest, MergeStrategy strategy);
 
   Future<MergeOptions> mergeOptions(RepositoryRef repository, String branch);
 
@@ -45,17 +46,16 @@ abstract interface class PullRequestRepository {
 
   Future<FileDiff> fileDiff(DiffSource source, String path);
 
-  Future<List<PullRequestComment>> comments(RepositoryRef repository, int id);
+  Future<List<PullRequestComment>> comments(PullRequestKey pullRequest);
 
   Future<void> addComment(
-    RepositoryRef repository,
-    int id, {
+    PullRequestKey pullRequest, {
     required String text,
     InlineAnchor? inline,
     int? parentId,
   });
 
-  Future<void> resolveThread(RepositoryRef repository, int id, int commentId);
+  Future<void> resolveThread(PullRequestKey pullRequest, int commentId);
 
-  Future<void> unresolveThread(RepositoryRef repository, int id, int commentId);
+  Future<void> unresolveThread(PullRequestKey pullRequest, int commentId);
 }

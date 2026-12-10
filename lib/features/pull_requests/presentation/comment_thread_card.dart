@@ -1,5 +1,6 @@
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,7 @@ class CommentThreadCard extends StatelessWidget {
   final VoidCallback onReply;
   final VoidCallback? onToggleResolved;
 
-  static const _replyIndent = 16.0;
+  static const double _replyIndent = Spacing.lg;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +28,19 @@ class CommentThreadCard extends StatelessWidget {
     final theme = Theme.of(context);
     final resolved = thread.root.isResolved;
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+      margin: const EdgeInsets.fromLTRB(
+        Spacing.lg,
+        Spacing.xs,
+        Spacing.sm,
+        Spacing.sm,
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.md,
+          Spacing.md,
+          Spacing.md,
+          Spacing.xs,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

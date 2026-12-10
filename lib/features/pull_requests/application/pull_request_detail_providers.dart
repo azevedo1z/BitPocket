@@ -5,31 +5,26 @@ import 'package:bitpocket/features/pull_requests/application/serial_pull_request
 import 'package:bitpocket/features/pull_requests/data/pull_requests_data_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_change.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_repository.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
-typedef _Action = Future<void> Function(
-  PullRequestRepository,
-  RepositoryRef,
-  int,
-);
-
-typedef PullRequestKey = (RepositoryRef, int);
+typedef _Action = Future<void> Function(PullRequestRepository repository);
 
 final FutureProviderFamily<PullRequestDetail, PullRequestKey>
 pullRequestDetailProvider = FutureProvider.autoDispose
     .family<PullRequestDetail, PullRequestKey>(
-      (ref, key) =>
-          ref.watch(pullRequestRepositoryProvider).detail(key.$1, key.$2),
+      (ref, pullRequest) =>
+          ref.watch(pullRequestRepositoryProvider).detail(pullRequest),
     );
 
 final FutureProviderFamily<List<ActivityEntry>, PullRequestKey>
 pullRequestActivityProvider = FutureProvider.autoDispose
     .family<List<ActivityEntry>, PullRequestKey>(
-      (ref, key) =>
-          ref.watch(pullRequestRepositoryProvider).activity(key.$1, key.$2),
+      (ref, pullRequest) =>
+          ref.watch(pullRequestRepositoryProvider).activity(pullRequest),
     );
 
 final FutureProviderFamily<MergeOptions, (RepositoryRef, String)>
@@ -44,6 +39,18 @@ final AsyncNotifierProviderFamily<PullRequestActions, void, PullRequestKey>
 pullRequestActionsProvider = AsyncNotifierProvider.autoDispose
     .family<PullRequestActions, void, PullRequestKey>(PullRequestActions.new);
 
+final ProviderFamily<bool, PullRequestKey> pullRequestBusyProvider = Provider
+    .autoDispose
+    .family<bool, PullRequestKey>((ref, pullRequest) {
+      final isActing = ref.watch(
+        pullRequestActionsProvider(pullRequest).select((a) => a.isLoading),
+      );
+      final isReloading = ref.watch(
+        pullRequestDetailProvider(pullRequest).select((d) => d.isLoading),
+      );
+      return isActing || isReloading;
+    });
+
 class PullRequestActions extends AsyncNotifier<void>
     with SerialPullRequestAction {
   new(this.pullRequest);
@@ -54,49 +61,50 @@ class PullRequestActions extends AsyncNotifier<void>
   @override
   void build() {}
 
-  Future<bool> approve() =>
-      _review(ReviewState.approved, (r, ref, id) => r.approve(ref, id));
-
-  Future<bool> unapprove() =>
-      _review(ReviewState.none, (r, ref, id) => r.unapprove(ref, id));
-
-  Future<bool> requestChanges() => _review(
-    ReviewState.changesRequested,
-    (r, ref, id) => r.requestChanges(ref, id),
+  Future<void> approve() => _review(
+    ReviewState.approved,
+    (repository) => repository.approve(pullRequest),
   );
 
-  Future<bool> removeChangeRequest() =>
-      _review(ReviewState.none, (r, ref, id) => r.removeChangeRequest(ref, id));
+  Future<void> unapprove() => _review(
+    ReviewState.none,
+    (repository) => repository.unapprove(pullRequest),
+  );
 
-  Future<void> decline() => _close((r, ref, id) => r.decline(ref, id));
+  Future<void> requestChanges() => _review(
+    ReviewState.changesRequested,
+    (repository) => repository.requestChanges(pullRequest),
+  );
+
+  Future<void> removeChangeRequest() => _review(
+    ReviewState.none,
+    (repository) => repository.removeChangeRequest(pullRequest),
+  );
+
+  Future<void> decline() =>
+      _close((repository) => repository.decline(pullRequest));
 
   Future<void> merge(MergeStrategy strategy) =>
-      _close((r, ref, id) => r.merge(ref, id, strategy));
+      _close((repository) => repository.merge(pullRequest, strategy));
 
-  Future<bool> _review(ReviewState state, _Action action) {
+  Future<void> _review(ReviewState state, _Action action) {
     final me = ref.read(sessionProvider).value?.account;
-    final (repository, id) = pullRequest;
     return _run(action, [
       if (me != null)
         ReviewChanged(
-          repository: repository,
-          id: id,
+          pullRequest: pullRequest,
           user: UserRef(uuid: me.uuid, displayName: me.displayName),
           state: state,
         ),
     ]);
   }
 
-  Future<bool> _close(_Action action) {
-    final (repository, id) = pullRequest;
-    return _run(action, [PullRequestClosed(repository: repository, id: id)]);
-  }
+  Future<void> _close(_Action action) =>
+      _run(action, [PullRequestClosed(pullRequest: pullRequest)]);
 
-  Future<bool> _run(_Action action, List<PullRequestChange> changes) async {
+  Future<void> _run(_Action action, List<PullRequestChange> changes) async {
     final published = ref.read(pullRequestChangesProvider.notifier);
-    if (!await runAction(action)) return false;
-    changes.forEach(published.publish);
-    return true;
+    if (await runAction(action)) changes.forEach(published.publish);
   }
 
   @override

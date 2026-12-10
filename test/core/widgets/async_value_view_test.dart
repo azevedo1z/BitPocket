@@ -1,3 +1,4 @@
+import 'package:bitpocket/core/clock.dart';
 import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
@@ -6,25 +7,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  final now = DateTime.utc(2026, 12, 5, 12);
   late int retries;
 
   setUp(() => retries = 0);
 
   Future<void> pumpView(WidgetTester tester, AsyncValue<List<String>> value) =>
       tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: AsyncValueView<List<String>>(
-              value: value,
-              onRetry: () => retries++,
-              isEmpty: (items) => items.isEmpty,
-              empty: const EmptyView(message: 'Nothing here'),
-              data: (items) => Text(items.join(',')),
+        ProviderScope(
+          overrides: [clockProvider.overrideWithValue(() => now)],
+          child: MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: AsyncValueView<List<String>>(
+                value: value,
+                onRetry: () => retries++,
+                isEmpty: (items) => items.isEmpty,
+                empty: const EmptyView(message: 'Nothing here'),
+                data: (items) => Text(items.join(',')),
+              ),
             ),
           ),
         ),
@@ -60,7 +65,7 @@ void main() {
   });
 
   testWidgets('tells how long to wait when rate limited', (tester) async {
-    final retryAt = DateTime.now().add(const Duration(minutes: 4, seconds: 30));
+    final retryAt = now.add(const Duration(minutes: 4, seconds: 30));
 
     await pumpView(tester, AsyncError(RateLimited(retryAt), StackTrace.empty));
 

@@ -23,12 +23,12 @@ final class _CountingCredentialStore implements CredentialStore {
   new(this._store);
 
   final CredentialStore _store;
-  int forgetTokenCalls = 0;
+  int deleteAllButEmailCalls = 0;
 
   @override
-  Future<void> forgetToken() {
-    forgetTokenCalls++;
-    return _store.forgetToken();
+  Future<void> deleteAllButEmail() {
+    deleteAllButEmailCalls++;
+    return _store.deleteAllButEmail();
   }
 
   @override
@@ -119,7 +119,7 @@ void main() {
 
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.text('Your session ended. Sign in again.'), findsOneWidget);
-      expect(store.forgetTokenCalls, 1);
+      expect(store.deleteAllButEmailCalls, 1);
     });
 
     testWidgets('expiring it twice forgets the token once', (tester) async {
@@ -132,7 +132,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(store.forgetTokenCalls, 1);
+      expect(store.deleteAllButEmailCalls, 1);
     });
   });
 

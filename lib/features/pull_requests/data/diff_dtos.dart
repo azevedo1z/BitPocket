@@ -1,3 +1,4 @@
+import 'package:bitpocket/core/http/link_dtos.dart';
 import 'package:bitpocket/features/pull_requests/data/pull_request_detail_dtos.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
@@ -32,6 +33,7 @@ const diffstatFields =
 
 extension DiffstatDtoMapper on DiffstatDto {
   DiffFile toEntity() => DiffFile(
+    path: newFile?.path ?? old?.path ?? (throw const FormatException()),
     change: switch (status) {
       'added' => FileChange.added,
       'removed' => FileChange.removed,
@@ -61,7 +63,7 @@ abstract class InlineDto with _$InlineDto {
 
 @freezed
 abstract class CommentLinksDto with _$CommentLinksDto {
-  const factory({HrefDto? code}) = _CommentLinksDto;
+  const factory({LinkDto? code}) = _CommentLinksDto;
 
   factory fromJson(Map<String, dynamic> json) =>
       _$CommentLinksDtoFromJson(json);
@@ -90,30 +92,25 @@ const commentFields =
     'values.inline.path,values.inline.from,values.inline.to,'
     'values.resolution,values.links.code.href';
 
-final _revision = RegExp(r':([0-9a-f]+)\.\.(?:[^:?]*:)?([0-9a-f]+)');
+final _revision = RegExp(r':([0-9a-f]+)\.\.');
 
 extension CommentDtoMapper on CommentDto {
-  PullRequestComment toEntity() {
-    final match = _revision.firstMatch(links?.code?.href ?? '');
-    return PullRequestComment(
-      id: id,
-      parentId: parent?.id,
-      author: user.displayName,
-      createdOn: createdOn,
-      text: content.raw,
-      isDeleted: deleted,
-      isResolved: resolution != null,
-      inline: switch (inline) {
-        final anchor? => InlineAnchor(
-          path: anchor.path,
-          from: anchor.from,
-          to: anchor.to,
-        ),
-        null => null,
-      },
-      revision: match == null
-          ? null
-          : (source: match.group(1)!, destination: match.group(2)!),
-    );
-  }
+  PullRequestComment toEntity() => PullRequestComment(
+    id: id,
+    parentId: parent?.id,
+    author: user.displayName,
+    createdOn: createdOn,
+    text: content.raw,
+    isDeleted: deleted,
+    isResolved: resolution != null,
+    inline: switch (inline) {
+      final anchor? => InlineAnchor(
+        path: anchor.path,
+        from: anchor.from,
+        to: anchor.to,
+      ),
+      null => null,
+    },
+    revision: _revision.firstMatch(links?.code?.href ?? '')?.group(1),
+  );
 }
