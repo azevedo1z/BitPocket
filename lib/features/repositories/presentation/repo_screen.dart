@@ -1,5 +1,6 @@
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/features/commits/presentation/branches_tab.dart';
 import 'package:bitpocket/features/commits/presentation/commits_tab.dart';
 import 'package:bitpocket/features/pipelines/presentation/pipeline_runs_tab.dart';
@@ -43,6 +44,7 @@ class _RepoScreenState extends State<RepoScreen>
     final repository = widget.route.repository;
     return Scaffold(
       appBar: AppBar(
+        leading: const BackArrow(parent: RepositoriesRoute()),
         title: Text(repository.slug),
         bottom: TabBar(
           controller: _tabs,

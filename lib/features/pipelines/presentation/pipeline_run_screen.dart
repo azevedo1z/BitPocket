@@ -5,6 +5,7 @@ import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
@@ -27,6 +28,7 @@ class PipelineRunScreen extends ConsumerWidget {
     final run = ref.watch(pipelineRunProvider(_key));
     return Scaffold(
       appBar: AppBar(
+        leading: BackArrow(parent: RepoRoute(route.repository)),
         title: Text(switch (run.value) {
           final loaded? => l10n.pipelineRunNumber(loaded.buildNumber),
           null => l10n.navPipelines,

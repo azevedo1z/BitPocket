@@ -2,6 +2,7 @@ import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
@@ -22,7 +23,10 @@ class CommitScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = commitProvider((route.repository, route.hash));
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.commitTitle(abbreviate(route.hash)))),
+      appBar: AppBar(
+        leading: BackArrow(parent: RepoRoute(route.repository)),
+        title: Text(l10n.commitTitle(abbreviate(route.hash))),
+      ),
       body: AsyncValueView(
         value: ref.watch(provider),
         onRetry: () => ref.invalidate(provider),

@@ -12,6 +12,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
+import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
@@ -49,6 +50,7 @@ class PullRequestScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const BackArrow(parent: InboxRoute()),
         title: Text(l10n.pullRequestNumber(route.id)),
         actions: [
           if (detail.value case final loaded? when loaded.isOpen)

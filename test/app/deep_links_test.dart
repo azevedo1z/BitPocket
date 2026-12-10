@@ -53,6 +53,22 @@ void main() {
     expect(app.adapter.countOf('GET', pullRequestUrl(_repo, 42)), 1);
   });
 
+  testWidgets('a screen opened by a link still has a way back, to its '
+      'parent', (tester) async {
+    final app = await AppHarness.pump(
+      tester,
+      storedSession: testSession,
+      serve: _serve,
+    );
+    await _openWithBitPocket(tester, _pullRequestLink);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InboxScreen), findsOneWidget);
+    expect(app.location, InboxRoute.path);
+  });
+
   testWidgets('a repository link lands on its screen', (tester) async {
     final app = await AppHarness.pump(
       tester,

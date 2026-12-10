@@ -7,6 +7,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
@@ -122,6 +123,9 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: BackArrow(
+          parent: PullRequestRoute(widget.route.repository, widget.route.id),
+        ),
         title: Text(l10n.diffTitle(widget.route.id)),
         actions: [
           ValueListenableBuilder(

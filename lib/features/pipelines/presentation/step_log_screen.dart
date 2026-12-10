@@ -5,6 +5,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,12 @@ class StepLogScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.stepLogTitle)),
+      appBar: AppBar(
+        leading: BackArrow(
+          parent: PipelineRunRoute(route.repository, route.runUuid),
+        ),
+        title: Text(l10n.stepLogTitle),
+      ),
       body: AsyncValueView(
         value: ref.watch(stepLogProvider(_key)),
         onRetry: () => ref.invalidate(stepLogProvider(_key)),
