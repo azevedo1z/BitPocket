@@ -108,6 +108,7 @@ final class AppHarness {
       loadedPreferences,
     );
     addTearDown(() => expect(harness.adapter.unmatched, isEmpty));
+    harness.adapter.onJson('GET', accountAvatarUrl, <String, Object>{});
     serve(harness.adapter);
     await tester.pumpWidget(
       ProviderScope(

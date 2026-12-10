@@ -306,7 +306,7 @@ void main() {
         find.text('Bitbucket had a problem answering. Try again.'),
         findsOneWidget,
       );
-      expect(find.text('Load earlier lines'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
     });
   });
 }

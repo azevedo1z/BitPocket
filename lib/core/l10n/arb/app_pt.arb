@@ -164,5 +164,7 @@
   "settingsVersion": "Versão",
   "diffExpandAll": "Expandir tudo",
   "diffCollapseAll": "Recolher tudo",
-  "diffNextFile": "Próximo arquivo"
+  "diffNextFile": "Próximo arquivo",
+  "settingsLogoutConfirm": "Sair?",
+  "pipelineNotFound": "Nenhum pipeline encontrado para este pull request."
 }

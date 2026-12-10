@@ -6,41 +6,26 @@ abstract final class AppTheme {
 
   static const _buttonSize = Size(64, 48);
 
-  static ThemeData light({ColorScheme? wallpaper}) =>
-      _build(Brightness.light, StatusColors.light, wallpaper);
+  static final ThemeData light = _build(Brightness.light, StatusColors.light);
 
-  static ThemeData dark({ColorScheme? wallpaper}) =>
-      _build(Brightness.dark, StatusColors.dark, wallpaper);
+  static final ThemeData dark = _build(Brightness.dark, StatusColors.dark);
 
-  static ThemeData _build(
-    Brightness brightness,
-    StatusColors status,
-    ColorScheme? wallpaper,
-  ) {
-    final scheme =
-        wallpaper ??
-        ColorScheme.fromSeed(
+  static ThemeData _build(Brightness brightness, StatusColors status) =>
+      ThemeData(
+        colorScheme: ColorScheme.fromSeed(
           seedColor: brand,
           brightness: brightness,
           dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-        );
-    return ThemeData(
-      colorScheme: scheme,
-      listTileTheme: const ListTileThemeData(
-        visualDensity: VisualDensity.compact,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: _buttonSize),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: _buttonSize),
-      ),
-      extensions: [
-        if (wallpaper == null)
-          status
-        else
-          status.harmonizedWith(scheme.primary),
-      ],
-    );
-  }
+        ),
+        listTileTheme: const ListTileThemeData(
+          visualDensity: VisualDensity.compact,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(minimumSize: _buttonSize),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(minimumSize: _buttonSize),
+        ),
+        extensions: [status],
+      );
 }

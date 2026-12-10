@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bitpocket/core/async/settled.dart';
 import 'package:bitpocket/core/auth/session_notifier.dart';
 import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
@@ -15,6 +16,8 @@ import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
+import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
+import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_request_detail_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
@@ -27,6 +30,7 @@ import 'package:bitpocket/features/pull_requests/presentation/comment_thread_car
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_header.dart';
 import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PullRequestScreen extends ConsumerWidget {
@@ -82,6 +86,32 @@ class _DetailBody extends ConsumerWidget {
   final PullRequestDetail pullRequest;
   final PullRequestKey pullRequestKey;
 
+  Future<void> _openPipeline(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final repository = pullRequest.repository;
+    try {
+      final runs = await ref.read(pipelineRunsProvider(repository).future);
+      for (final run in runs) {
+        if (run.target case PullRequestTarget(:final id)
+            when id == pullRequest.id) {
+          unawaited(
+            router.push(PipelineRunRoute(repository, run.uuid).location),
+          );
+          return;
+        }
+      }
+      messenger.showSnackBar(SnackBar(content: Text(l10n.pipelineNotFound)));
+    } on ApiFailure catch (failure) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(failureMessage(l10n, failure, now: DateTime.now())),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -102,7 +132,11 @@ class _DetailBody extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PullRequestStateChip(pullRequest.state),
-            BuildStatusIcon(buildStatus),
+            if (buildStatus != BuildStatus.none)
+              IconButton(
+                onPressed: () => unawaited(_openPipeline(context, ref)),
+                icon: BuildStatusIcon(buildStatus),
+              ),
           ],
         ),
         const SizedBox(height: Spacing.md),

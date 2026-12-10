@@ -5,20 +5,7 @@ class PreferencesStore {
 
   final SharedPreferences _preferences;
 
-  static const _appPrefix = 'app.';
-
   static String _prefix(String accountUuid) => 'acct.$accountUuid.';
-
-  String? appString(String name) => _preferences.getString('$_appPrefix$name');
-
-  Future<void> setAppString(String name, String value) =>
-      _preferences.setString('$_appPrefix$name', value);
-
-  bool appFlag(String name) =>
-      _preferences.getBool('$_appPrefix$name') ?? false;
-
-  Future<void> setAppFlag(String name, {required bool enabled}) =>
-      _preferences.setBool('$_appPrefix$name', enabled);
 
   String? string(String accountUuid, String name) =>
       _preferences.getString('${_prefix(accountUuid)}$name');

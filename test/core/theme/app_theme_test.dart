@@ -4,13 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  final wallpaper = ColorScheme.fromSeed(seedColor: const Color(0xFFB3261E));
-
-  test('without a wallpaper palette the scheme comes from the brand blue', () {
-    final theme = AppTheme.light();
-
+  test('the scheme comes from the brand blue', () {
     expect(
-      theme.colorScheme,
+      AppTheme.light.colorScheme,
       ColorScheme.fromSeed(
         seedColor: AppTheme.brand,
         dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
@@ -19,27 +15,16 @@ void main() {
   });
 
   test('the dark theme is dark', () {
-    expect(AppTheme.dark().colorScheme.brightness, Brightness.dark);
+    expect(AppTheme.dark.colorScheme.brightness, Brightness.dark);
   });
 
-  test('a wallpaper palette replaces the brand scheme', () {
-    expect(AppTheme.light(wallpaper: wallpaper).colorScheme, wallpaper);
-  });
-
-  test('status colors are fixed per brightness on the brand palette', () {
-    expect(AppTheme.light().extension<StatusColors>(), StatusColors.light);
-    expect(AppTheme.dark().extension<StatusColors>(), StatusColors.dark);
-  });
-
-  test('status colors lean towards a wallpaper palette', () {
-    final status = AppTheme.light(wallpaper: wallpaper)
-        .extension<StatusColors>();
-
-    expect(status?.success, isNot(StatusColors.light.success));
+  test('status colors are fixed per brightness', () {
+    expect(AppTheme.light.extension<StatusColors>(), StatusColors.light);
+    expect(AppTheme.dark.extension<StatusColors>(), StatusColors.dark);
   });
 
   test('list rows are compact, buttons keep a full-size touch target', () {
-    final theme = AppTheme.light();
+    final theme = AppTheme.light;
 
     expect(theme.listTileTheme.visualDensity, VisualDensity.compact);
     expect(theme.visualDensity, isNot(VisualDensity.compact));

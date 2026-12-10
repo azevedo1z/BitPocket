@@ -10,11 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PullRequestRowStatus extends ConsumerWidget {
-  const new(this.pullRequest, {super.key});
+  const new(this.pullRequest, {this.showsBuild = true, super.key});
 
   static const _shown = 3;
 
   final PullRequestSummary pullRequest;
+  final bool showsBuild;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +24,7 @@ class PullRequestRowStatus extends ConsumerWidget {
     );
     final reviews = pullRequest.reviewsWith(first: me);
     if (reviews.isEmpty) {
+      if (!showsBuild) return const SizedBox.shrink();
       return BuildStatusIcon(
         ref.watch(buildStatusProvider(pullRequest.key)).value ??
             BuildStatus.none,

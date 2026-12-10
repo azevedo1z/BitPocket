@@ -28,8 +28,6 @@ Future<AppHarness> _openRepositories(
 
 String get _pinsKey => 'acct.${testAccount.uuid}.pins';
 
-const _noBuilds = {'values': <Object>[]};
-
 void main() {
   testWidgets('lists repositories grouped by workspace with one request per '
       'page', (tester) async {
@@ -246,10 +244,11 @@ void main() {
       final openPullRequests = fixture('pullrequests_open');
       final app = await openWebApp(
         tester,
-        (adapter) => adapter
-          ..onJson('GET', openPullRequestsUrl('acme/web-app'), openPullRequests)
-          ..onJson('GET', statusesUrl('acme/web-app', 42), _noBuilds)
-          ..onJson('GET', statusesUrl('acme/web-app', 41), _noBuilds),
+        (adapter) => adapter.onJson(
+          'GET',
+          openPullRequestsUrl('acme/web-app'),
+          openPullRequests,
+        ),
       );
 
       expect(find.byType(RepoScreen), findsOneWidget);

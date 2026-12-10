@@ -512,5 +512,7 @@
   "settingsVersion": "Version",
   "diffExpandAll": "Expand all",
   "diffCollapseAll": "Collapse all",
-  "diffNextFile": "Next file"
+  "diffNextFile": "Next file",
+  "settingsLogoutConfirm": "Log out?",
+  "pipelineNotFound": "No pipeline found for this pull request."
 }

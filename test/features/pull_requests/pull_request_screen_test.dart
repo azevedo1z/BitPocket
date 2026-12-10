@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/features/pipelines/presentation/pipeline_run_screen.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/sample_account.dart';
+import '../pipelines/pipeline_payloads.dart';
 
 const _repo = 'acme/web-app';
 const _webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
@@ -138,6 +140,50 @@ void main() {
     expect(find.text('Ana Author commented'), findsOneWidget);
     expect(find.text('Bruno Builder approved'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets("the build status opens the pull request's latest pipeline", (
+    tester,
+  ) async {
+    final app = await _open(tester);
+    app.adapter
+      ..onJson('GET', pipelinesUrl(_repo), {
+        'values': [
+          runJson(number: 9, branch: 'main'),
+          runJson(number: 8, pullRequest: 42, result: 'FAILED'),
+          runJson(number: 7, pullRequest: 42),
+        ],
+      })
+      ..onJson(
+        'GET',
+        pipelineUrl(_repo, runUuid(8)),
+        runJson(number: 8, pullRequest: 42, result: 'FAILED'),
+      )
+      ..onJson('GET', pipelineStepsUrl(_repo, runUuid(8)), {
+        'values': <Object>[],
+      });
+
+    await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PipelineRunScreen), findsOneWidget);
+    expect(find.text('Pipeline #8'), findsOneWidget);
+  });
+
+  testWidgets('a pull request without a pipeline says so', (tester) async {
+    final app = await _open(tester);
+    app.adapter.onJson('GET', pipelinesUrl(_repo), {
+      'values': [runJson(number: 9, branch: 'main')],
+    });
+
+    await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No pipeline found for this pull request.'),
+      findsOneWidget,
+    );
+    expect(find.byType(PipelineRunScreen), findsNothing);
   });
 
   testWidgets('shows the description', (tester) async {
@@ -508,13 +554,11 @@ void main() {
         storedSession: testSession,
         serve: (adapter) {
           _servePullRequest(adapter);
-          adapter
-            ..onJson(
-              'GET',
-              openPullRequestsUrl(_repo),
-              fixture('pullrequests_open'),
-            )
-            ..onJson('GET', statusesUrl(_repo, 41), {'values': <Object>[]});
+          adapter.onJson(
+            'GET',
+            openPullRequestsUrl(_repo),
+            fixture('pullrequests_open'),
+          );
         },
       );
       await app.go(const RepoRoute(_webApp).location);

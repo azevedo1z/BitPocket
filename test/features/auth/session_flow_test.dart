@@ -203,6 +203,10 @@ void main() {
     await app.go(SettingsRoute.path);
 
     await tester.tap(find.text('Log out'));
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);
@@ -221,6 +225,10 @@ void main() {
     await app.go(SettingsRoute.path);
 
     await tester.tap(find.text('Log out'));
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
     await tester.pumpAndSettle();
 
     await cancelled;

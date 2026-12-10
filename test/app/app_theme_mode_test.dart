@@ -4,18 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../support/app_harness.dart';
 
 void main() {
-  Future<ThemeData> themeWith(
-    WidgetTester tester,
-    Brightness system, {
-    Map<String, Object> preferences = const {},
-  }) async {
+  Future<ThemeData> themeWith(WidgetTester tester, Brightness system) async {
     tester.platformDispatcher.platformBrightnessTestValue = system;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await AppHarness.pump(
-      tester,
-      storedSession: testSession,
-      preferences: preferences,
-    );
+    await AppHarness.pump(tester, storedSession: testSession);
     return Theme.of(tester.element(find.byType(NavigationBar)));
   }
 
@@ -30,16 +22,6 @@ void main() {
 
   testWidgets('switches to dark when the system is dark', (tester) async {
     final theme = await themeWith(tester, Brightness.dark);
-
-    expect(theme.brightness, Brightness.dark);
-  });
-
-  testWidgets('the stored theme choice wins over the system', (tester) async {
-    final theme = await themeWith(
-      tester,
-      Brightness.light,
-      preferences: {'app.theme': 'dark'},
-    );
 
     expect(theme.brightness, Brightness.dark);
   });

@@ -58,7 +58,7 @@ class PullRequestTile extends StatelessWidget {
       image: pullRequest.author.avatar,
     ),
     title: Text(pullRequest.title),
-    trailing: PullRequestRowStatus(pullRequest),
+    trailing: PullRequestRowStatus(pullRequest, showsBuild: false),
     subtitle: Text(
       AppLocalizations.of(context).pullRequestSubtitle(
         pullRequest.id,

@@ -1,4 +1,3 @@
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 @immutable
@@ -39,15 +38,6 @@ class StatusColors extends ThemeExtension<StatusColors> {
   final Color running;
   final Color neutral;
   final Color merged;
-
-  StatusColors harmonizedWith(Color color) => StatusColors(
-    success: success.harmonizeWith(color),
-    failure: failure.harmonizeWith(color),
-    warning: warning.harmonizeWith(color),
-    running: running.harmonizeWith(color),
-    neutral: neutral.harmonizeWith(color),
-    merged: merged.harmonizeWith(color),
-  );
 
   @override
   StatusColors copyWith({
