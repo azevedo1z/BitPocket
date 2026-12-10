@@ -51,17 +51,17 @@ Bitbucket Data Center and Server are not supported. The interface is in English 
 
 ## Features
 
-- **Inbox.** Pull requests you review and pull requests you opened, with your review state and the build status of each. Items updated since your last visit are marked and counted on the navigation bar.
-- **Pull request.** Description and comments rendered from Markdown, branches, reviewers, linked Jira issues, build status and activity.
+- **Inbox.** Pull requests you review and pull requests you opened. A row shows who reviewed and how, or the build status while nobody has. Items updated since your last visit are marked and counted on the navigation bar.
+- **Pull request.** Description and comments rendered from Markdown, branches, the size of the change, reviewers, linked Jira issues, activity and the build status, which opens its pipeline.
 - **Review actions.** Approve, remove approval, request changes, remove the change request, decline and merge with the strategies the target branch allows.
-- **Diff.** One section per file with a header that stays pinned, syntax highlighting, line numbers and each file loaded only when opened. A file too large to show opens in the browser.
-- **Comments.** Pull request comments, inline comments by long-pressing a line, replies, resolve and unresolve. Threads made on an earlier revision are marked and can be opened in the browser.
+- **Diff.** One section per file with a header that stays pinned, syntax highlighting, line numbers and each file loaded only when opened. Expand every file at once or jump to the next one.
+- **Comments.** Pull request comments, inline comments by long-pressing a line, replies, resolve and unresolve. Threads made on an earlier revision are marked.
 - **Repositories.** Every repository of every workspace, with search and pins.
 - **Pipelines.** The latest runs of a repository, the runs of your pinned repositories in one place, the steps of a run and the log of each step, opened at its end.
 - **Commits and branches.** History loaded as you scroll, branches with search, and a commit's diff with the same viewer.
 - **Bitbucket links.** Links to pull requests, commits and repositories can open in the app.
 - **Settings.** Your account, log out, a log export without tokens or emails, the open source licenses and the version.
-- **Theme.** Material 3 with dynamic color, light or dark following the system.
+- **Theme.** Material 3 in the brand's blue, light or dark following the system.
 
 Not in the app: creating pull requests, editing files, pull request tasks and suggestions, side-by-side diff, running or configuring Pipelines, administration, and working offline.
 
