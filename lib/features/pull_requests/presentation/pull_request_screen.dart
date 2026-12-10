@@ -17,7 +17,6 @@ import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
-import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_request_detail_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
@@ -86,16 +85,16 @@ class _DetailBody extends ConsumerWidget {
   final PullRequestDetail pullRequest;
   final PullRequestKey pullRequestKey;
 
-  Future<void> _openPipeline(BuildContext context, WidgetRef ref) async {
+  Future<void> _showBuild(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     final repository = pullRequest.repository;
-    try {
+
+    Future<void> openRun(int number) async {
       final runs = await ref.read(pipelineRunsProvider(repository).future);
       for (final run in runs) {
-        if (run.target case PullRequestTarget(:final id)
-            when id == pullRequest.id) {
+        if (run.buildNumber == number) {
           unawaited(
             router.push(PipelineRunRoute(repository, run.uuid).location),
           );
@@ -103,13 +102,52 @@ class _DetailBody extends ConsumerWidget {
         }
       }
       messenger.showSnackBar(SnackBar(content: Text(l10n.pipelineNotFound)));
-    } on ApiFailure catch (failure) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(failureMessage(l10n, failure, now: DateTime.now())),
+    }
+
+    Future<void> guarded(Future<void> Function() action) async {
+      try {
+        await action();
+      } on ApiFailure catch (failure) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(failureMessage(l10n, failure, now: DateTime.now())),
+          ),
+        );
+      }
+    }
+
+    await guarded(() async {
+      final checks = await ref.read(buildChecksProvider(pullRequestKey).future);
+      if (checks case [BuildCheck(:final pipelineNumber?)]) {
+        await openRun(pipelineNumber);
+        return;
+      }
+      if (!context.mounted) return;
+      final chosen = await showModalBottomSheet<int>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final check in checks)
+                ListTile(
+                  leading: BuildStatusIcon(check.status),
+                  title: Text(check.name),
+                  trailing: check.pipelineNumber == null
+                      ? null
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: switch (check.pipelineNumber) {
+                    final number? => () => Navigator.of(context).pop(number),
+                    null => null,
+                  },
+                ),
+            ],
+          ),
         ),
       );
-    }
+      if (chosen != null) await openRun(chosen);
+    });
   }
 
   @override
@@ -134,7 +172,7 @@ class _DetailBody extends ConsumerWidget {
             PullRequestStateChip(pullRequest.state),
             if (buildStatus != BuildStatus.none)
               IconButton(
-                onPressed: () => unawaited(_openPipeline(context, ref)),
+                onPressed: () => unawaited(_showBuild(context, ref)),
                 icon: BuildStatusIcon(buildStatus),
               ),
           ],

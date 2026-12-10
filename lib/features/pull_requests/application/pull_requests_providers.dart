@@ -46,3 +46,11 @@ buildStatusProvider = FutureProvider.autoDispose
         rethrow;
       }
     });
+
+final FutureProviderFamily<List<BuildCheck>, (RepositoryRef, int)>
+buildChecksProvider = FutureProvider.autoDispose
+    .family<List<BuildCheck>, (RepositoryRef, int)>(
+      (ref, pullRequest) => ref
+          .watch(pullRequestRepositoryProvider)
+          .buildChecks(pullRequest.$1, pullRequest.$2),
+    );

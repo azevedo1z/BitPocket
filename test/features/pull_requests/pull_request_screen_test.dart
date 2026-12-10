@@ -142,48 +142,91 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets("the build status opens the pull request's latest pipeline", (
-    tester,
-  ) async {
-    final app = await _open(tester);
-    app.adapter
+  group('the build status', () {
+    Map<String, Object?> check(String name, String state, {int? pipeline}) => {
+      'name': name,
+      'state': state,
+      'url': pipeline == null
+          ? 'https://sonar.example.com/dashboard'
+          : 'https://bitbucket.org/acme/web-app/pipelines/results/$pipeline',
+    };
+
+    void serveRun(FakeBitbucketAdapter adapter, int number) => adapter
       ..onJson('GET', pipelinesUrl(_repo), {
         'values': [
           runJson(number: 9, branch: 'main'),
-          runJson(number: 8, pullRequest: 42, result: 'FAILED'),
-          runJson(number: 7, pullRequest: 42),
+          runJson(number: number, pullRequest: 42),
         ],
       })
       ..onJson(
         'GET',
-        pipelineUrl(_repo, runUuid(8)),
-        runJson(number: 8, pullRequest: 42, result: 'FAILED'),
+        pipelineUrl(_repo, runUuid(number)),
+        runJson(number: number, pullRequest: 42),
       )
-      ..onJson('GET', pipelineStepsUrl(_repo, runUuid(8)), {
+      ..onJson('GET', pipelineStepsUrl(_repo, runUuid(number)), {
         'values': <Object>[],
       });
 
-    await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
-    await tester.pumpAndSettle();
+    testWidgets('opens its pipeline when the pipeline is the only check', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      app.adapter.onJson('GET', buildChecksUrl(_repo, 42), {
+        'values': [check('Pipeline', 'SUCCESSFUL', pipeline: 8)],
+      });
+      serveRun(app.adapter, 8);
 
-    expect(find.byType(PipelineRunScreen), findsOneWidget);
-    expect(find.text('Pipeline #8'), findsOneWidget);
-  });
+      await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
+      await tester.pumpAndSettle();
 
-  testWidgets('a pull request without a pipeline says so', (tester) async {
-    final app = await _open(tester);
-    app.adapter.onJson('GET', pipelinesUrl(_repo), {
-      'values': [runJson(number: 9, branch: 'main')],
+      expect(find.byType(PipelineRunScreen), findsOneWidget);
+      expect(find.text('Pipeline #8'), findsOneWidget);
     });
 
-    await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
-    await tester.pumpAndSettle();
+    testWidgets('lists every check when there are several, so a failure '
+        'has a name', (tester) async {
+      final app = await _open(tester);
+      app.adapter.onJson('GET', buildChecksUrl(_repo, 42), {
+        'values': [
+          check('Pipeline', 'SUCCESSFUL', pipeline: 8),
+          check('SonarCloud', 'FAILED'),
+        ],
+      });
+      serveRun(app.adapter, 8);
 
-    expect(
-      find.text('No pipeline found for this pull request.'),
-      findsOneWidget,
-    );
-    expect(find.byType(PipelineRunScreen), findsNothing);
+      await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pipeline'), findsOneWidget);
+      expect(find.text('SonarCloud'), findsOneWidget);
+      expect(find.byType(PipelineRunScreen), findsNothing);
+
+      await tester.tap(find.text('Pipeline'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pipeline #8'), findsOneWidget);
+    });
+
+    testWidgets('says so when the pipeline is not among the recent runs', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      app.adapter
+        ..onJson('GET', buildChecksUrl(_repo, 42), {
+          'values': [check('Pipeline', 'SUCCESSFUL', pipeline: 3)],
+        })
+        ..onJson('GET', pipelinesUrl(_repo), {
+          'values': [runJson(number: 9, branch: 'main')],
+        });
+
+      await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('This pipeline is not among the recent runs.'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('shows the description', (tester) async {

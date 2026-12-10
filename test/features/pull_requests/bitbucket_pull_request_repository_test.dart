@@ -510,4 +510,46 @@ void main() {
       });
     }
   });
+
+  group('buildChecks', () {
+    test(
+      'names each check and finds the pipeline number in its link',
+      () async {
+        final harness = HttpHarness();
+        final repository = BitbucketPullRequestRepository(
+          PageIterator(harness.coordinator),
+          harness.coordinator,
+        );
+        harness.adapter.onJson('GET', buildChecksUrl(_repo, 42), {
+          'values': [
+            {
+              'state': 'SUCCESSFUL',
+              'name': 'Pipeline',
+              'url': 'https://bitbucket.org/acme/web-app/pipelines/results/12',
+            },
+            {
+              'state': 'FAILED',
+              'key': 'sonar',
+              'url': 'https://sonar.example.com/dashboard',
+            },
+            {'state': 'INPROGRESS'},
+          ],
+        });
+
+        final checks = await repository.buildChecks(_webApp, 42);
+
+        expect(
+          [
+            for (final check in checks)
+              (check.name, check.status, check.pipelineNumber),
+          ],
+          [
+            ('Pipeline', BuildStatus.successful, 12),
+            ('sonar', BuildStatus.failed, null),
+            ('', BuildStatus.inProgress, null),
+          ],
+        );
+      },
+    );
+  });
 }

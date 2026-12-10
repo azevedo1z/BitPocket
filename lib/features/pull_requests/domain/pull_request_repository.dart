@@ -21,6 +21,8 @@ abstract interface class PullRequestRepository {
 
   Future<BuildStatus> buildStatus(RepositoryRef repository, int id);
 
+  Future<List<BuildCheck>> buildChecks(RepositoryRef repository, int id);
+
   Future<PullRequestDetail> detail(RepositoryRef repository, int id);
 
   Future<List<ActivityEntry>> activity(RepositoryRef repository, int id);

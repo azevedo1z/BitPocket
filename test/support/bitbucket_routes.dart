@@ -40,6 +40,11 @@ String authoredUrl(String workspace, String userUuid) => _url(
   {'state': 'OPEN', 'pagelen': '50', 'fields': pullRequestReviewFields},
 );
 
+String buildChecksUrl(String fullName, int id) => _url(
+  'repositories/$fullName/pullrequests/$id/statuses',
+  {'pagelen': '100', 'fields': buildCheckFields},
+);
+
 String statusesUrl(String fullName, int id) => _url(
   'repositories/$fullName/pullrequests/$id/statuses',
   {'pagelen': '100', 'fields': buildStatusFields},

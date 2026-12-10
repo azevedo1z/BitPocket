@@ -166,5 +166,5 @@
   "diffCollapseAll": "Recolher tudo",
   "diffNextFile": "Próximo arquivo",
   "settingsLogoutConfirm": "Sair?",
-  "pipelineNotFound": "Nenhum pipeline encontrado para este pull request."
+  "pipelineNotFound": "Este pipeline não está entre as execuções recentes."
 }

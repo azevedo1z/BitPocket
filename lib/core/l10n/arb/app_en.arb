@@ -514,5 +514,5 @@
   "diffCollapseAll": "Collapse all",
   "diffNextFile": "Next file",
   "settingsLogoutConfirm": "Log out?",
-  "pipelineNotFound": "No pipeline found for this pull request."
+  "pipelineNotFound": "This pipeline is not among the recent runs."
 }

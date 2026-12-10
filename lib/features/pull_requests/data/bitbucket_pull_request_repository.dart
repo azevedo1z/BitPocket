@@ -70,6 +70,16 @@ class BitbucketPullRequestRepository implements PullRequestRepository {
   }
 
   @override
+  Future<List<BuildCheck>> buildChecks(RepositoryRef repository, int id) async {
+    final page = await _pages.page(
+      '${repositoryPath(repository)}/pullrequests/$id/statuses',
+      BuildCheckDto.fromJson,
+      query: {'pagelen': _statusPageLength, 'fields': buildCheckFields},
+    );
+    return [for (final check in page.items) check.toEntity()];
+  }
+
+  @override
   Future<PullRequestDetail> detail(RepositoryRef repository, int id) async {
     final json = await _coordinator.getJson(
       _pullRequestPath(repository, id),

@@ -17,3 +17,11 @@ enum BuildStatus {
     return combined;
   }
 }
+
+final class BuildCheck {
+  const new({required this.name, required this.status, this.pipelineNumber});
+
+  final String name;
+  final BuildStatus status;
+  final int? pipelineNumber;
+}

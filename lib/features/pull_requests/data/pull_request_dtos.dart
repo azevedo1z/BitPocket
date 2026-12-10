@@ -61,6 +61,18 @@ abstract class BuildStatusDto with _$BuildStatusDto {
 }
 
 @freezed
+abstract class BuildCheckDto with _$BuildCheckDto {
+  const factory({
+    required String state,
+    String? name,
+    String? key,
+    String? url,
+  }) = _BuildCheckDto;
+
+  factory fromJson(Map<String, dynamic> json) => _$BuildCheckDtoFromJson(json);
+}
+
+@freezed
 abstract class PullRequestSummaryDto with _$PullRequestSummaryDto {
   const factory({
     required int id,
@@ -114,6 +126,21 @@ extension BuildStatusDtoMapper on BuildStatusDto {
     'STOPPED' => BuildStatus.stopped,
     _ => BuildStatus.none,
   };
+}
+
+const buildCheckFields = 'values.state,values.name,values.key,values.url';
+
+final _pipelineResult = RegExp(r'/results/(\d+)');
+
+extension BuildCheckDtoMapper on BuildCheckDto {
+  BuildCheck toEntity() => BuildCheck(
+    name: name ?? key ?? '',
+    status: BuildStatusDto(state: state).toEntity(),
+    pipelineNumber: switch (_pipelineResult.firstMatch(url ?? '')) {
+      final match? => int.parse(match.group(1)!),
+      null => null,
+    },
+  );
 }
 
 extension UserRefDtoMapper on UserRefDto {
