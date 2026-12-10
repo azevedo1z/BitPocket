@@ -44,10 +44,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('follows the system until one is chosen', (tester) async {
+    testWidgets('is light until one is chosen', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
       await _openSettings(tester);
 
-      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
       expect(brightness(tester), Brightness.light);
     });
 
