@@ -6,6 +6,7 @@ import 'package:bitpocket/core/logging/logging_providers.dart';
 import 'package:bitpocket/core/platform/app_info.dart';
 import 'package:bitpocket/core/platform/text_file_sharer.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
+import 'package:bitpocket/core/theme/theme_mode_provider.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/features/settings/application/account_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,35 @@ class SettingsScreen extends ConsumerWidget {
     } on Exception {
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
+  }
+
+  static String _themeLabel(AppLocalizations l10n, ThemeMode mode) =>
+      switch (mode) {
+        ThemeMode.system => l10n.themeSystem,
+        ThemeMode.light => l10n.themeLight,
+        ThemeMode.dark => l10n.themeDark,
+      };
+
+  Future<void> _chooseTheme(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.read(themeModeProvider);
+    final setting = ref.read(themeModeProvider.notifier);
+    final chosen = await showDialog<ThemeMode>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.settingsTheme),
+        children: [
+          for (final mode in ThemeMode.values)
+            ListTile(
+              title: Text(_themeLabel(l10n, mode)),
+              selected: mode == current,
+              trailing: mode == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.of(context).pop(mode),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await setting.choose(chosen);
   }
 
   Future<void> _logOut(BuildContext context, WidgetRef ref) async {
@@ -87,6 +117,14 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: Spacing.xl),
           ],
+          ListTile(
+            title: Text(l10n.settingsTheme),
+            trailing: Text(
+              _themeLabel(l10n, ref.watch(themeModeProvider)),
+              style: theme.textTheme.bodyMedium,
+            ),
+            onTap: () => unawaited(_chooseTheme(context, ref)),
+          ),
           ListTile(
             title: Text(l10n.settingsExportLogs),
             onTap: () => unawaited(_exportLogs(context, ref)),

@@ -514,5 +514,9 @@
   "diffCollapseAll": "Collapse all",
   "diffNextFile": "Next file",
   "settingsLogoutConfirm": "Log out?",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
   "pipelineNotFound": "This pipeline is not among the recent runs."
 }

@@ -166,5 +166,9 @@
   "diffCollapseAll": "Recolher tudo",
   "diffNextFile": "Próximo arquivo",
   "settingsLogoutConfirm": "Sair?",
+  "settingsTheme": "Tema",
+  "themeSystem": "Sistema",
+  "themeLight": "Claro",
+  "themeDark": "Escuro",
   "pipelineNotFound": "Este pipeline não está entre as execuções recentes."
 }
