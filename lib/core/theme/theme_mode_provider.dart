@@ -12,7 +12,7 @@ class ThemeModeSetting extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final stored = ref.read(preferencesStoreProvider).appString(_preference);
-    return ThemeMode.values.asNameMap()[stored] ?? ThemeMode.system;
+    return ThemeMode.values.asNameMap()[stored] ?? ThemeMode.light;
   }
 
   Future<void> choose(ThemeMode mode) async {

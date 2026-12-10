@@ -23,7 +23,7 @@ void main() {
     ('dark', Brightness.light, Brightness.dark),
     ('light', Brightness.dark, Brightness.light),
     ('system', Brightness.dark, Brightness.dark),
-    ('sepia', Brightness.dark, Brightness.dark),
+    ('sepia', Brightness.dark, Brightness.light),
   ]) {
     testWidgets('is ${expected.name} when the stored choice is "$chosen" and '
         'the system is ${system.name}', (tester) async {
@@ -33,18 +33,11 @@ void main() {
     });
   }
 
-  testWidgets('uses a light Material 3 theme when the system is light', (
-    tester,
-  ) async {
-    final theme = await themeWith(tester, Brightness.light);
+  testWidgets('uses a light Material 3 theme when nothing was chosen, even '
+      'with a dark system', (tester) async {
+    final theme = await themeWith(tester, Brightness.dark);
 
     expect(theme.useMaterial3, isTrue);
     expect(theme.brightness, Brightness.light);
-  });
-
-  testWidgets('switches to dark when the system is dark', (tester) async {
-    final theme = await themeWith(tester, Brightness.dark);
-
-    expect(theme.brightness, Brightness.dark);
   });
 }

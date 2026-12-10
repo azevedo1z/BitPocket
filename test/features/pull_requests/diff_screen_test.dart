@@ -50,11 +50,13 @@ bool _isFileDiff(Uri uri) => uri.path.endsWith('/diff');
 Future<AppHarness> _openDiff(
   WidgetTester tester, {
   void Function(FakeBitbucketAdapter adapter) serve = _serve,
+  Map<String, Object> preferences = const {},
 }) async {
   final app = await AppHarness.pump(
     tester,
     storedSession: testSession,
     serve: serve,
+    preferences: preferences,
   );
   await app.go(const PullRequestRoute(webApp, 42).location);
   await tester.tap(find.byTooltip('View changes'));
@@ -358,9 +360,7 @@ void main() {
     testWidgets('diff view golden, ${brightness.name}', tags: 'golden', (
       tester,
     ) async {
-      tester.platformDispatcher.platformBrightnessTestValue = brightness;
-      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      await _openDiff(tester);
+      await _openDiff(tester, preferences: {'app.theme': brightness.name});
       await _expand(tester, 'lib/app.dart');
 
       await expectLater(
