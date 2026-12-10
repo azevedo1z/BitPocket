@@ -1,0 +1,11 @@
+{
+  "values": [
+    {
+      "name": "Mobile",
+      "full_name": "globex/mobile",
+      "workspace": {
+        "name": "Globex"
+      }
+    }
+  ]
+}

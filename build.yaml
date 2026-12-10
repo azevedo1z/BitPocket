@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # Parse errors become CheckedFromJsonException, mapped to Server.
+          checked: true
+          field_rename: snake
+          create_to_json: false
+      freezed:
+        options:
+          # Models are only parsed; request bodies are built explicitly.
+          to_json: false

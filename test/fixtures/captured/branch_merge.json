@@ -1,0 +1,11 @@
+{
+  "merge_strategies": [
+    "merge_commit",
+    "squash",
+    "fast_forward",
+    "squash_fast_forward",
+    "rebase_fast_forward",
+    "rebase_merge"
+  ],
+  "default_merge_strategy": "merge_commit"
+}

@@ -1,0 +1,19 @@
+{
+  "next": "https://api.bitbucket.org/2.0/repositories/acme?fields=next%2Cvalues.name%2Cvalues.full_name%2Cvalues.workspace.name&page=2&pagelen=100",
+  "values": [
+    {
+      "name": "Web App",
+      "full_name": "acme/web-app",
+      "workspace": {
+        "name": "Acme"
+      }
+    },
+    {
+      "name": "API",
+      "full_name": "acme/api",
+      "workspace": {
+        "name": "Acme"
+      }
+    }
+  ]
+}

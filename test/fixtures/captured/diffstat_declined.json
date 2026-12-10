@@ -1,0 +1,68 @@
+{
+  "values": [
+    {
+      "lines_added": 434,
+      "lines_removed": 0,
+      "status": "modified",
+      "old": {
+        "path": "src/file_24.cs"
+      },
+      "new": {
+        "path": "src/file_24.cs"
+      }
+    },
+    {
+      "lines_added": 90,
+      "lines_removed": 13,
+      "status": "modified",
+      "old": {
+        "path": "src/file_11.cs"
+      },
+      "new": {
+        "path": "src/file_11.cs"
+      }
+    },
+    {
+      "lines_added": 254,
+      "lines_removed": 0,
+      "status": "added",
+      "old": null,
+      "new": {
+        "path": "src/file_25.cs"
+      }
+    },
+    {
+      "lines_added": 280,
+      "lines_removed": 0,
+      "status": "modified",
+      "old": {
+        "path": "src/file_26.cs"
+      },
+      "new": {
+        "path": "src/file_26.cs"
+      }
+    },
+    {
+      "lines_added": 39,
+      "lines_removed": 0,
+      "status": "modified",
+      "old": {
+        "path": "src/file_10.cs"
+      },
+      "new": {
+        "path": "src/file_10.cs"
+      }
+    },
+    {
+      "lines_added": 3,
+      "lines_removed": 0,
+      "status": "modified",
+      "old": {
+        "path": "src/file_27.cs"
+      },
+      "new": {
+        "path": "src/file_27.cs"
+      }
+    }
+  ]
+}

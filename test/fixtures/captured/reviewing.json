@@ -1,0 +1,188 @@
+{
+  "values": [
+    {
+      "id": 4272,
+      "title": "Text 1",
+      "author": {
+        "display_name": "User 3",
+        "uuid": "{00000000-0000-4000-8000-000000000003}"
+      },
+      "updated_on": "2026-12-10T00:49:10.268062+00:00",
+      "destination": {
+        "repository": {
+          "full_name": "acme/repo-2"
+        }
+      },
+      "participants": [
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000001}"
+          },
+          "state": "changes_requested"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000005}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000003}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000004}"
+          },
+          "state": "approved"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000006}"
+          },
+          "state": "approved"
+        }
+      ]
+    },
+    {
+      "id": 4266,
+      "title": "Text 2",
+      "author": {
+        "display_name": "User 3",
+        "uuid": "{00000000-0000-4000-8000-000000000003}"
+      },
+      "updated_on": "2026-12-10T00:15:07.773878+00:00",
+      "destination": {
+        "repository": {
+          "full_name": "acme/repo-2"
+        }
+      },
+      "participants": [
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000001}"
+          },
+          "state": "changes_requested"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000005}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000003}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000004}"
+          },
+          "state": "changes_requested"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000006}"
+          },
+          "state": "approved"
+        }
+      ]
+    },
+    {
+      "id": 4282,
+      "title": "Text 5",
+      "author": {
+        "display_name": "User 3",
+        "uuid": "{00000000-0000-4000-8000-000000000003}"
+      },
+      "updated_on": "2026-12-09T23:29:33.700190+00:00",
+      "destination": {
+        "repository": {
+          "full_name": "acme/repo-2"
+        }
+      },
+      "participants": [
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000001}"
+          },
+          "state": "changes_requested"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000005}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000003}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000004}"
+          },
+          "state": "approved"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000006}"
+          },
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": 4250,
+      "title": "Text 6",
+      "author": {
+        "display_name": "User 3",
+        "uuid": "{00000000-0000-4000-8000-000000000003}"
+      },
+      "updated_on": "2026-12-09T22:39:15.753222+00:00",
+      "destination": {
+        "repository": {
+          "full_name": "acme/repo-2"
+        }
+      },
+      "participants": [
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000001}"
+          },
+          "state": "changes_requested"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000005}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000003}"
+          },
+          "state": null
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000004}"
+          },
+          "state": "approved"
+        },
+        {
+          "user": {
+            "uuid": "{00000000-0000-4000-8000-000000000006}"
+          },
+          "state": "approved"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "full_name": "acme/repo-1",
+      "name": "Name 1",
+      "workspace": {
+        "name": "Acme"
+      }
+    },
+    {
+      "full_name": "acme/repo-2",
+      "name": "Name 2",
+      "workspace": {
+        "name": "Acme"
+      }
+    },
+    {
+      "full_name": "acme/repo-3",
+      "name": "Name 3",
+      "workspace": {
+        "name": "Acme"
+      }
+    },
+    {
+      "full_name": "acme/repo-4",
+      "name": "Name 4",
+      "workspace": {
+        "name": "Acme"
+      }
+    }
+  ]
+}

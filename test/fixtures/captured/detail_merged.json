@@ -1,0 +1,85 @@
+{
+  "id": 4135,
+  "title": "Text 9",
+  "description": "Text 10",
+  "rendered": {
+    "title": {
+      "html": "<p>Text 3</p>"
+    },
+    "description": {
+      "html": "<p>Text 4</p>"
+    }
+  },
+  "state": "MERGED",
+  "author": {
+    "display_name": "User 6",
+    "uuid": "{00000000-0000-4000-8000-000000000006}"
+  },
+  "updated_on": "2026-12-09T23:34:53.935031+00:00",
+  "destination": {
+    "branch": {
+      "name": "branch-3"
+    },
+    "commit": {
+      "hash": "f70164f49c75"
+    },
+    "repository": {
+      "full_name": "acme/repo-2"
+    }
+  },
+  "source": {
+    "branch": {
+      "name": "branch-4"
+    },
+    "commit": {
+      "hash": "fca7dbe73841"
+    }
+  },
+  "participants": [
+    {
+      "user": {
+        "display_name": "User 4",
+        "uuid": "{00000000-0000-4000-8000-000000000004}"
+      },
+      "role": "PARTICIPANT",
+      "state": "approved"
+    },
+    {
+      "user": {
+        "display_name": "User 1",
+        "uuid": "{00000000-0000-4000-8000-000000000001}"
+      },
+      "role": "PARTICIPANT",
+      "state": "approved"
+    },
+    {
+      "user": {
+        "display_name": "User 6",
+        "uuid": "{00000000-0000-4000-8000-000000000006}"
+      },
+      "role": "PARTICIPANT",
+      "state": null
+    },
+    {
+      "user": {
+        "display_name": "User 3",
+        "uuid": "{00000000-0000-4000-8000-000000000003}"
+      },
+      "role": "PARTICIPANT",
+      "state": "approved"
+    },
+    {
+      "user": {
+        "display_name": "User 5",
+        "uuid": "{00000000-0000-4000-8000-000000000005}"
+      },
+      "role": "PARTICIPANT",
+      "state": null
+    }
+  ],
+  "links": {
+    "html": {
+      "href": "https://bitbucket.org/acme/repo-2/pull-requests/4135"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "display_name": "User 1",
+  "links": {},
+  "created_on": "2024-06-04T18:27:32.546907+00:00",
+  "type": "user",
+  "uuid": "{00000000-0000-4000-8000-000000000001}",
+  "has_2fa_enabled": null,
+  "username": "User 2",
+  "is_staff": false,
+  "account_id": "account-1",
+  "nickname": "User 1",
+  "account_status": "active",
+  "location": null
+}

@@ -1,0 +1,462 @@
+{
+  "@@locale": "en",
+  "appTitle": "BitPocket",
+  "@appTitle": {
+    "description": "Application name shown in the launcher and task switcher."
+  },
+  "loginTitle": "Sign in to Bitbucket",
+  "loginEmailLabel": "Atlassian account email",
+  "loginTokenLabel": "API token",
+  "loginSignIn": "Sign in",
+  "loginCreateToken": "Create an API token",
+  "loginScopesTitle": "Give the token these scopes",
+  "@loginScopesTitle": {
+    "description": "Heading of the list of API token scopes the app needs."
+  },
+  "scopeReadUser": "Sign in and show your name",
+  "scopeReadWorkspace": "List your workspaces",
+  "scopeReadRepository": "Repositories, branches, commits and merge options",
+  "scopeReadPullRequest": "Inbox, pull requests, diffs and comments",
+  "scopeWritePullRequest": "Approve, request changes, decline, merge and comment",
+  "scopeReadPipeline": "Pipelines runs and logs",
+  "loginErrorWrongCredentials": "Wrong email or API token.",
+  "loginErrorMissingScopes": "The token is missing these scopes: {scopes}",
+  "@loginErrorMissingScopes": {
+    "placeholders": {
+      "scopes": {
+        "type": "String",
+        "example": "read:pipeline:bitbucket"
+      }
+    }
+  },
+  "errorSessionExpired": "Your session ended. Sign in again.",
+  "errorMissingScopes": "The API token is missing these scopes: {scopes}",
+  "@errorMissingScopes": {
+    "placeholders": {
+      "scopes": {
+        "type": "String",
+        "example": "read:pipeline:bitbucket"
+      }
+    }
+  },
+  "errorForbidden": "You do not have permission to see this.",
+  "errorNotFound": "Not found. It may have been deleted.",
+  "errorRejected": "Bitbucket refused the request.",
+  "errorRateLimited": "Bitbucket's hourly request limit was reached. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNetwork": "No connection to Bitbucket. Check your network.",
+  "errorServer": "Bitbucket had a problem answering. Try again.",
+  "errorUnexpected": "Something went wrong. Try again.",
+  "settingsLogout": "Log out",
+  "retry": "Retry",
+  "navInbox": "Inbox",
+  "navRepositories": "Repositories",
+  "navPipelines": "Pipelines",
+  "navSettings": "Settings",
+  "searchRepositories": "Search repositories",
+  "pinnedRepositories": "Pinned",
+  "repositoriesEmpty": "You have no repositories yet.",
+  "repositoriesNoMatch": "No repository matches \"{query}\".",
+  "@repositoriesNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "pinRepository": "Pin",
+  "unpinRepository": "Unpin",
+  "repoTabPullRequests": "Pull requests",
+  "repoTabPipelines": "Pipelines",
+  "repoTabCommits": "Commits",
+  "repoTabBranches": "Branches",
+  "pullRequestsEmpty": "No open pull requests.",
+  "pullRequestSubtitle": "#{id} · {author} · {updated}",
+  "@pullRequestSubtitle": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "author": {
+        "type": "String"
+      },
+      "updated": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxReviewing": "Reviewing",
+  "inboxMine": "Mine",
+  "inboxReviewingEmpty": "Nothing waits on your review.",
+  "inboxMineEmpty": "You have no open pull requests.",
+  "inboxPinnedOnly": "You have more than {cap} repositories, so Reviewing covers your pinned repositories only.",
+  "@inboxPinnedOnly": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "loadFailures": "Could not load: {sources}",
+  "@loadFailures": {
+    "placeholders": {
+      "sources": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxItemSubtitle": "{repository} · #{id} · {author}",
+  "@inboxItemSubtitle": {
+    "placeholders": {
+      "repository": {
+        "type": "String"
+      },
+      "id": {
+        "type": "int"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxNewItem": "Updated since your last visit",
+  "reviewApproved": "You approved",
+  "reviewChangesRequested": "You requested changes",
+  "buildSuccessful": "Build passed",
+  "buildFailed": "Build failed",
+  "buildInProgress": "Build running",
+  "buildStopped": "Build stopped",
+  "pullRequestNumber": "#{id}",
+  "@pullRequestNumber": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "openInBrowser": "Open in browser",
+  "moreActions": "More actions",
+  "approve": "Approve",
+  "unapprove": "Remove approval",
+  "requestChanges": "Request changes",
+  "removeChangeRequest": "Remove change request",
+  "decline": "Decline",
+  "merge": "Merge",
+  "cancel": "Cancel",
+  "declineConfirmTitle": "Decline this pull request?",
+  "mergeDialogTitle": "Merge pull request",
+  "mergeNoStrategies": "This branch allows no merge strategy.",
+  "mergeStrategyMergeCommit": "Merge commit",
+  "mergeStrategySquash": "Squash",
+  "mergeStrategyFastForward": "Fast forward",
+  "mergeStrategySquashFastForward": "Squash, fast forward only",
+  "mergeStrategyRebaseFastForward": "Rebase, fast forward",
+  "mergeStrategyRebaseMerge": "Rebase, merge",
+  "stateOpen": "Open",
+  "stateMerged": "Merged",
+  "stateDeclined": "Declined",
+  "stateSuperseded": "Superseded",
+  "pullRequestBranches": "{author} wants to merge {source} into {destination}",
+  "@pullRequestBranches": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewersTitle": "Reviewers",
+  "noReviewers": "No reviewers",
+  "activityTitle": "Activity",
+  "activityCommented": "{actor} commented",
+  "@activityCommented": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "activityApproved": "{actor} approved",
+  "@activityApproved": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "activityChangesRequested": "{actor} requested changes",
+  "@activityChangesRequested": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUpdated": "{actor} updated the pull request",
+  "@activityUpdated": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewerApproved": "Approved",
+  "reviewerChangesRequested": "Changes requested",
+  "viewChanges": "View changes",
+  "diffTitle": "Changes in #{id}",
+  "@diffTitle": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "diffEmpty": "No changed files.",
+  "diffCommentTip": "Long-press a line to comment on it.",
+  "commentOnLineAction": "comment on this line",
+  "commentsLoadFailed": "Could not load the comments.",
+  "fileTooLarge": "This file is too large to show here.",
+  "binaryFile": "Binary file",
+  "renamedFile": "{oldPath} → {newPath}",
+  "@renamedFile": {
+    "placeholders": {
+      "oldPath": {
+        "type": "String"
+      },
+      "newPath": {
+        "type": "String"
+      }
+    }
+  },
+  "fileAdded": "Added",
+  "fileModified": "Modified",
+  "fileRemoved": "Removed",
+  "fileRenamed": "Renamed",
+  "earlierRevision": "On an earlier revision",
+  "threadResolved": "Resolved",
+  "comment": "Comment",
+  "commentsTitle": "Comments",
+  "noComments": "No comments yet.",
+  "commentHint": "Write a comment",
+  "send": "Send",
+  "reply": "Reply",
+  "resolve": "Resolve",
+  "unresolve": "Unresolve",
+  "commentOnPullRequest": "Comment on the pull request",
+  "commentOnLine": "Comment on {path}:{line}",
+  "@commentOnLine": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "replyTo": "Reply to {author}",
+  "@replyTo": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "commentByline": "{author} · {date}",
+  "@commentByline": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSummary": "{change} · +{added} −{removed}",
+  "@fileSummary": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "pipelinesEmpty": "No pipeline runs yet.",
+  "pipelinesNoPins": "Pin a repository to see its pipelines here.",
+  "pipelineRunTitle": "#{number} · {target}",
+  "@pipelineRunTitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "pipelineRunNumber": "Pipeline #{number}",
+  "@pipelineRunNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pipelineTargetPullRequest": "PR #{id}",
+  "@pipelineTargetPullRequest": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "pipelineTargetUnknown": "Unknown target",
+  "pipelineRunSubtitle": "{trigger} · {date}",
+  "@pipelineRunSubtitle": {
+    "placeholders": {
+      "trigger": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pipelineRunSubtitleWithDuration": "{trigger} · {date} · {duration}",
+  "@pipelineRunSubtitleWithDuration": {
+    "placeholders": {
+      "trigger": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "pipelineTriggerPush": "Push",
+  "pipelineTriggerManual": "Manual",
+  "pipelineTriggerSchedule": "Scheduled",
+  "pipelineTriggerOther": "Other trigger",
+  "pipelinePending": "Pending",
+  "pipelineRunning": "Running",
+  "pipelinePaused": "Paused",
+  "pipelineSuccessful": "Successful",
+  "pipelineFailed": "Failed",
+  "pipelineStopped": "Stopped",
+  "pipelineNotRun": "Not run",
+  "pipelineUnknownStatus": "Unknown status",
+  "pipelineSteps": "Steps",
+  "pipelineNoSteps": "No steps.",
+  "stepLogTitle": "Step log",
+  "stepLogEmpty": "This step has no log yet.",
+  "stepLogLoadEarlier": "Load earlier lines",
+  "durationSeconds": "{seconds} s",
+  "@durationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{minutes} min {seconds} s",
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{hours} h {minutes} min",
+  "@durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "commitsEmpty": "No commits.",
+  "commitTitle": "Commit {hash}",
+  "@commitTitle": {
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "commitByline": "{author} · {date} · {hash}",
+  "@commitByline": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "commitsOfBranch": "Branch: {name}",
+  "@commitsOfBranch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commitsShowAllBranches": "Show all branches",
+  "commitChangedFiles": "Changed files",
+  "branchesEmpty": "No branches.",
+  "branchesNoMatch": "No branch matches \"{query}\".",
+  "@branchesNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchBranches": "Search branches",
+  "branchByline": "{author} · {date}",
+  "@branchByline": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsExportLogs": "Export logs",
+  "settingsExportLogsHint": "Requests and errors, without tokens or emails.",
+  "settingsExportFailed": "Could not export the logs.",
+  "settingsLicenses": "Open-source licenses",
+  "settingsVersion": "Version"
+}

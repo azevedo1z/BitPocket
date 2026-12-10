@@ -1,0 +1,33 @@
+{
+  "values": [
+    {
+      "id": 101, "user": {"display_name": "Bruno Builder"}, "created_on": "2026-12-04T14:10:00.000000+00:00",
+      "content": {"raw": "Why import d.dart here?"}, "deleted": false,
+      "inline": {"path": "lib/app.dart", "from": null, "to": 3},
+      "links": {"code": {"href": "https://api.bitbucket.org/2.0/repositories/acme/web-app/diff/acme/web-app:aaaaaaaaaaaa..bbbbbbbbbbbb?path=lib%2Fapp.dart"}}
+    },
+    {
+      "id": 102, "parent": {"id": 101}, "user": {"display_name": "Ana Author"}, "created_on": "2026-12-04T14:20:00.000000+00:00",
+      "content": {"raw": "It registers the routes."}, "deleted": false,
+      "inline": {"path": "lib/app.dart", "from": null, "to": 3},
+      "links": {"code": {"href": "https://api.bitbucket.org/2.0/repositories/acme/web-app/diff/acme/web-app:aaaaaaaaaaaa..bbbbbbbbbbbb?path=lib%2Fapp.dart"}}
+    },
+    {
+      "id": 90, "user": {"display_name": "Carla Critic"}, "created_on": "2026-12-01T09:00:00.000000+00:00",
+      "content": {"raw": "Typo in the old version."}, "deleted": false,
+      "inline": {"path": "lib/app.dart", "from": null, "to": 1},
+      "links": {
+        "code": {"href": "https://api.bitbucket.org/2.0/repositories/acme/web-app/diff/acme/web-app:000000000000..bbbbbbbbbbbb?path=lib%2Fapp.dart"},
+        "html": {"href": "https://bitbucket.org/acme/web-app/pull-requests/42/_/diff#comment-90"}
+      }
+    },
+    {
+      "id": 80, "user": {"display_name": "Bruno Builder"}, "created_on": "2026-12-01T08:00:00.000000+00:00",
+      "content": {"raw": "Looks good overall."}, "deleted": false
+    },
+    {
+      "id": 70, "user": {"display_name": "Bruno Builder"}, "created_on": "2026-12-01T07:00:00.000000+00:00",
+      "content": {"raw": "removed"}, "deleted": true
+    }
+  ]
+}

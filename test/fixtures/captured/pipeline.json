@@ -1,0 +1,21 @@
+{
+  "uuid": "{00000000-0000-4000-8000-000000000001}",
+  "state": {
+    "name": "COMPLETED",
+    "result": {
+      "name": "SUCCESSFUL"
+    }
+  },
+  "build_number": 3519,
+  "created_on": "2026-12-10T00:42:14.582250197Z",
+  "target": {
+    "source": "branch-1",
+    "pullrequest": {
+      "id": 4272
+    }
+  },
+  "trigger": {
+    "name": "PUSH"
+  },
+  "duration_in_seconds": 405
+}

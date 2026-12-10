@@ -1,0 +1,27 @@
+{
+  "pagelen": 25,
+  "size": 2,
+  "page": 1,
+  "values": [
+    {
+      "type": "workspace_membership",
+      "administrator": false,
+      "workspace": {
+        "type": "workspace_base",
+        "uuid": "{aaaaaaaa-0000-4000-8000-000000000001}",
+        "slug": "acme",
+        "links": {}
+      }
+    },
+    {
+      "type": "workspace_membership",
+      "administrator": true,
+      "workspace": {
+        "type": "workspace_base",
+        "uuid": "{aaaaaaaa-0000-4000-8000-000000000002}",
+        "slug": "globex",
+        "links": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "values": [
+    {
+      "uuid": "{00000000-0000-4000-8000-000000000001}",
+      "state": {
+        "name": "COMPLETED",
+        "result": {
+          "name": "SUCCESSFUL"
+        }
+      },
+      "build_number": 3519,
+      "created_on": "2026-12-10T00:42:14.582250197Z",
+      "target": {
+        "source": "branch-1",
+        "pullrequest": {
+          "id": 4272
+        }
+      },
+      "trigger": {
+        "name": "PUSH"
+      },
+      "duration_in_seconds": 405
+    },
+    {
+      "uuid": "{00000000-0000-4000-8000-000000000002}",
+      "state": {
+        "name": "IN_PROGRESS",
+        "stage": {
+          "name": "RUNNING"
+        }
+      },
+      "build_number": 3518,
+      "created_on": "2026-12-10T00:15:09.484831976Z",
+      "target": {
+        "source": "branch-2",
+        "pullrequest": {
+          "id": 4266
+        }
+      },
+      "trigger": {
+        "name": "PUSH"
+      },
+      "duration_in_seconds": 38
+    },
+    {
+      "uuid": "{00000000-0000-4000-8000-000000000003}",
+      "state": {
+        "name": "COMPLETED",
+        "result": {
+          "name": "SUCCESSFUL"
+        }
+      },
+      "build_number": 3517,
+      "created_on": "2026-12-09T23:38:36.270838901Z",
+      "target": {
+        "source": "branch-3",
+        "pullrequest": {
+          "id": 4297
+        }
+      },
+      "trigger": {
+        "name": "PUSH"
+      },
+      "duration_in_seconds": 416
+    },
+    {
+      "uuid": "{00000000-0000-4000-8000-000000000004}",
+      "state": {
+        "name": "COMPLETED",
+        "result": {
+          "name": "SUCCESSFUL"
+        }
+      },
+      "build_number": 3516,
+      "created_on": "2026-12-09T23:05:55.660940216Z",
+      "target": {
+        "source": "branch-4",
+        "pullrequest": {
+          "id": 4262
+        }
+      },
+      "trigger": {
+        "name": "PUSH"
+      },
+      "duration_in_seconds": 433
+    },
+    {
+      "uuid": "{00000000-0000-4000-8000-000000000005}",
+      "state": {
+        "name": "COMPLETED",
+        "result": {
+          "name": "SUCCESSFUL"
+        }
+      },
+      "build_number": 3515,
+      "created_on": "2026-12-09T22:48:05.912777886Z",
+      "target": {
+        "source": "branch-5",
+        "pullrequest": {
+          "id": 4280
+        }
+      },
+      "trigger": {
+        "name": "PUSH"
+      },
+      "duration_in_seconds": 498
+    },
+    {
+      "uuid": "{00000000-0000-4000-8000-000000000006}",
+      "state": {
+        "name": "COMPLETED",
+        "result": {
+          "name": "FAILED"
+        }
+      },
+      "build_number": 3514,
+      "created_on": "2026-12-09T22:39:18.303707374Z",
+      "target": {
+        "source": "branch-6",
+        "pullrequest": {
+          "id": 4250
+        }
+      },
+      "trigger": {
+        "name": "PUSH"
+      },
+      "duration_in_seconds": 30
+    }
+  ]
+}

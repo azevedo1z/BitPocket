@@ -1,0 +1,14 @@
+diff --git a/lib/app.dart b/lib/app.dart
+index 1111111..2222222 100644
+--- a/lib/app.dart
++++ b/lib/app.dart
+@@ -1,4 +1,5 @@
+ import 'a.dart';
+-import 'b.dart';
++import 'c.dart';
++import 'd.dart';
+ 
+ void main() {}
+@@ -20,2 +21,2 @@ class App {
+-  final x = 1;
++  final x = 2;

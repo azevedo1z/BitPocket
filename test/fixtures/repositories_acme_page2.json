@@ -1,0 +1,11 @@
+{
+  "values": [
+    {
+      "name": "Docs",
+      "full_name": "acme/docs",
+      "workspace": {
+        "name": "Acme"
+      }
+    }
+  ]
+}

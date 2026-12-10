@@ -1,0 +1,4 @@
+tags:
+  # Golden images depend on the platform's rasterizer: they are generated
+  # and checked on the developer machine, and CI excludes them.
+  golden:

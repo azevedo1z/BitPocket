@@ -1,0 +1,85 @@
+{
+  "id": 4254,
+  "title": "Text 7",
+  "description": "Text 8",
+  "rendered": {
+    "title": {
+      "html": "<p>Text 1</p>"
+    },
+    "description": {
+      "html": "<p>Text 2</p>"
+    }
+  },
+  "state": "OPEN",
+  "author": {
+    "display_name": "User 3",
+    "uuid": "{00000000-0000-4000-8000-000000000003}"
+  },
+  "updated_on": "2026-12-09T21:55:09.566186+00:00",
+  "destination": {
+    "branch": {
+      "name": "branch-1"
+    },
+    "commit": {
+      "hash": "605934ffea9f"
+    },
+    "repository": {
+      "full_name": "acme/repo-2"
+    }
+  },
+  "source": {
+    "branch": {
+      "name": "branch-2"
+    },
+    "commit": {
+      "hash": "e5964260b3c1"
+    }
+  },
+  "participants": [
+    {
+      "user": {
+        "display_name": "User 1",
+        "uuid": "{00000000-0000-4000-8000-000000000001}"
+      },
+      "role": "REVIEWER",
+      "state": "changes_requested"
+    },
+    {
+      "user": {
+        "display_name": "User 5",
+        "uuid": "{00000000-0000-4000-8000-000000000005}"
+      },
+      "role": "REVIEWER",
+      "state": null
+    },
+    {
+      "user": {
+        "display_name": "User 3",
+        "uuid": "{00000000-0000-4000-8000-000000000003}"
+      },
+      "role": "PARTICIPANT",
+      "state": null
+    },
+    {
+      "user": {
+        "display_name": "User 4",
+        "uuid": "{00000000-0000-4000-8000-000000000004}"
+      },
+      "role": "REVIEWER",
+      "state": "approved"
+    },
+    {
+      "user": {
+        "display_name": "User 6",
+        "uuid": "{00000000-0000-4000-8000-000000000006}"
+      },
+      "role": "REVIEWER",
+      "state": "approved"
+    }
+  ],
+  "links": {
+    "html": {
+      "href": "https://bitbucket.org/acme/repo-2/pull-requests/4254"
+    }
+  }
+}

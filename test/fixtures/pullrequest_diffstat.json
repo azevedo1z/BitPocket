@@ -1,0 +1,8 @@
+{
+  "values": [
+    {"status": "modified", "lines_added": 3, "lines_removed": 2, "old": {"path": "lib/app.dart"}, "new": {"path": "lib/app.dart"}},
+    {"status": "added", "lines_added": 0, "lines_removed": 0, "old": null, "new": {"path": "assets/logo.png"}},
+    {"status": "renamed", "lines_added": 0, "lines_removed": 0, "old": {"path": "lib/old_name.dart"}, "new": {"path": "lib/new_name.dart"}},
+    {"status": "modified", "lines_added": 2500, "lines_removed": 600, "old": {"path": "lib/generated.g.dart"}, "new": {"path": "lib/generated.g.dart"}}
+  ]
+}

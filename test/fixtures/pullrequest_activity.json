@@ -1,0 +1,8 @@
+{
+  "values": [
+    {"comment": {"user": {"display_name": "Ana Author"}, "created_on": "2026-12-04T15:00:00.000000+00:00", "content": {"raw": "Ready for another look."}}},
+    {"approval": {"user": {"display_name": "Bruno Builder"}, "date": "2026-12-04T14:00:00.000000+00:00"}},
+    {"update": {"author": {"display_name": "Ana Author"}, "date": "2026-12-04T13:00:00.000000+00:00"}},
+    {"changes_requested": {"user": {"display_name": "Carla Critic"}, "date": "2026-12-03T10:00:00.000000+00:00"}}
+  ]
+}

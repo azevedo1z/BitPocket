@@ -1,0 +1,259 @@
+import 'dart:io';
+
+import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/features/pull_requests/presentation/diff_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/app_harness.dart';
+import '../../support/bitbucket_routes.dart';
+import '../../support/fake_bitbucket_adapter.dart';
+import '../../support/fixtures.dart';
+import '../../support/sample_account.dart';
+
+const _repo = 'acme/web-app';
+const _webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
+
+void _serve(FakeBitbucketAdapter adapter) {
+  serveSampleAccount(adapter);
+  final detail = fixture('pullrequest_detail');
+  adapter
+    ..onJson('GET', pullRequestUrl(_repo, 42), detail)
+    ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
+    ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
+    ..onJson('GET', commentsUrl(_repo, 42), fixture('pullrequest_comments'))
+    ..on(
+      'GET',
+      fileDiffUrl(_repo, 42, 'lib/app.dart'),
+      (_) => FakeResponse.text(
+        File('test/fixtures/app_dart.diff').readAsStringSync(),
+      ),
+    )
+    ..on(
+      'GET',
+      fileDiffUrl(_repo, 42, 'assets/logo.png'),
+      (_) => FakeResponse.text(
+        'diff --git a/assets/logo.png b/assets/logo.png\n'
+        'Binary files /dev/null and b/assets/logo.png differ\n',
+      ),
+    );
+}
+
+bool _isFileDiff(Uri uri) => uri.path.endsWith('/diff');
+
+Future<AppHarness> _openDiff(
+  WidgetTester tester, {
+  void Function(FakeBitbucketAdapter adapter) serve = _serve,
+}) async {
+  final app = await AppHarness.pump(
+    tester,
+    storedSession: testSession,
+    serve: serve,
+  );
+  await app.go(const PullRequestRoute(_webApp, 42).location);
+  await tester.tap(find.byTooltip('View changes'));
+  await tester.pumpAndSettle();
+  return app;
+}
+
+Future<void> _expand(WidgetTester tester, String path) async {
+  await tester.tap(find.text(path));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('opening the pull request and its file list fetches no file '
+      'diff', (tester) async {
+    final app = await _openDiff(tester);
+
+    expect(find.byType(DiffScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('lib/app.dart'), findsOneWidget);
+    expect(find.text('Modified · +3 −2'), findsOneWidget);
+    expect(app.adapter.requests.where((r) => _isFileDiff(r.uri)), isEmpty);
+  });
+
+  testWidgets('expanding a file fetches only its diff, with threads at their '
+      'lines and outdated ones on top', (tester) async {
+    final app = await _openDiff(tester);
+
+    await _expand(tester, 'lib/app.dart');
+
+    expect(app.adapter.requests.where((r) => _isFileDiff(r.uri)), hasLength(1));
+    expect(find.text("import 'd.dart';", findRichText: true), findsOneWidget);
+    expect(find.text('Why import d.dart here?'), findsOneWidget);
+    expect(find.text('It registers the routes.'), findsOneWidget);
+    expect(find.text('On an earlier revision'), findsOneWidget);
+    expect(find.text('Looks good overall.'), findsNothing);
+    expect(find.text('removed'), findsNothing);
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Typo in the old version.'), lessThan(top("import 'a.dart';")));
+    expect(
+      top('Why import d.dart here?'),
+      greaterThan(top("import 'd.dart';")),
+    );
+    expect(top('Why import d.dart here?'), lessThan(top('void main() {}')));
+  });
+
+  testWidgets('a thread on an earlier revision opens in the browser, where '
+      'its code is', (tester) async {
+    final app = await _openDiff(tester);
+    await _expand(tester, 'lib/app.dart');
+
+    final earlier = find.ancestor(
+      of: find.text('Typo in the old version.'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: earlier, matching: find.text('Open in browser')),
+    );
+
+    expect(find.text('Open in browser'), findsOneWidget);
+    expect(app.links.opened, [
+      Uri.parse(
+        'https://bitbucket.org/acme/web-app/pull-requests/42/_/diff#comment-90',
+      ),
+    ]);
+  });
+
+  testWidgets('comments that fail to load are reported with a retry, and the '
+      'diff still shows', (tester) async {
+    final app = await _openDiff(
+      tester,
+      serve: (adapter) {
+        _serve(adapter);
+        adapter.on(
+          'GET',
+          commentsUrl(_repo, 42),
+          (_) => FakeResponse.empty(503),
+        );
+      },
+    );
+    await _expand(tester, 'lib/app.dart');
+    expect(find.text('Could not load the comments.'), findsOneWidget);
+    expect(find.text("import 'd.dart';", findRichText: true), findsOneWidget);
+
+    _serve(app.adapter);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load the comments.'), findsNothing);
+    expect(find.text('Why import d.dart here?'), findsOneWidget);
+  });
+
+  testWidgets("a file's header stays on top while its diff scrolls", (
+    tester,
+  ) async {
+    final longDiff = [
+      '@@ -0,0 +1,300 @@',
+      for (var line = 1; line <= 300; line++) '+line $line',
+    ].join('\n');
+    await _openDiff(
+      tester,
+      serve: (adapter) {
+        _serve(adapter);
+        adapter.on(
+          'GET',
+          fileDiffUrl(_repo, 42, 'lib/app.dart'),
+          (_) => FakeResponse.text(longDiff),
+        );
+      },
+    );
+    await _expand(tester, 'lib/app.dart');
+    final list = find.byType(CustomScrollView);
+
+    await tester.drag(list, const Offset(0, -1500));
+    await tester.pumpAndSettle();
+
+    expect(find.text('line 1', findRichText: true), findsNothing);
+    expect(
+      tester.getTopLeft(find.widgetWithText(ListTile, 'lib/app.dart')).dy,
+      tester.getTopLeft(list).dy,
+    );
+  });
+
+  testWidgets('a file above the threshold is not fetched and opens in the '
+      'browser', (tester) async {
+    final app = await _openDiff(tester);
+
+    await _expand(tester, 'lib/generated.g.dart');
+    expect(find.text('This file is too large to show here.'), findsOneWidget);
+    await tester.tap(find.text('Open in browser'));
+
+    expect(app.adapter.requests.where((r) => _isFileDiff(r.uri)), isEmpty);
+    expect(app.links.opened, [
+      Uri.parse('https://bitbucket.org/acme/web-app/pull-requests/42/diff'),
+    ]);
+  });
+
+  testWidgets('a binary file is marked and a rename shows both paths', (
+    tester,
+  ) async {
+    await _openDiff(tester);
+
+    expect(find.text('lib/old_name.dart → lib/new_name.dart'), findsOneWidget);
+    await _expand(tester, 'assets/logo.png');
+
+    expect(find.text('Binary file'), findsOneWidget);
+  });
+
+  testWidgets('a removed file is listed by its old path and shows the lines '
+      'it lost', (tester) async {
+    await _openDiff(
+      tester,
+      serve: (adapter) {
+        _serve(adapter);
+        adapter
+          // Synthetic: the diffstat fixture has no removed file.
+          ..onJson('GET', diffstatUrl(_repo, 42), {
+            'values': [
+              {
+                'status': 'removed',
+                'lines_added': 0,
+                'lines_removed': 2,
+                'old': {'path': 'lib/gone.dart'},
+                'new': null,
+              },
+            ],
+          })
+          ..on(
+            'GET',
+            fileDiffUrl(_repo, 42, 'lib/gone.dart'),
+            (_) => FakeResponse.text(
+              'diff --git a/lib/gone.dart b/lib/gone.dart\n'
+              'deleted file mode 100644\n'
+              '--- a/lib/gone.dart\n'
+              '+++ /dev/null\n'
+              '@@ -1,2 +0,0 @@\n'
+              '-void gone() {}\n'
+              '-// Nothing calls this.\n',
+            ),
+          );
+      },
+    );
+    expect(find.text('Removed · +0 −2'), findsOneWidget);
+
+    await _expand(tester, 'lib/gone.dart');
+
+    expect(find.text('void gone() {}', findRichText: true), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('diff view golden, ${brightness.name}', tags: 'golden', (
+      tester,
+    ) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await _openDiff(tester);
+      await _expand(tester, 'lib/app.dart');
+
+      await expectLater(
+        find.byType(DiffScreen),
+        matchesGoldenFile('goldens/diff_${brightness.name}.png'),
+      );
+    });
+  }
+}

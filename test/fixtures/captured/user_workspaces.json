@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "type": "workspace_access",
+      "administrator": false,
+      "workspace": {
+        "type": "workspace_base",
+        "uuid": "{00000000-0000-4000-8000-000000000002}",
+        "slug": "acme",
+        "links": {
+          "avatar": {
+            "href": "https://bitbucket.org/workspaces/acme/avatar/"
+          },
+          "self": {
+            "href": "https://api.bitbucket.org/2.0/workspaces/acme"
+          }
+        }
+      }
+    }
+  ],
+  "pagelen": 100,
+  "size": 1,
+  "page": 1
+}
