@@ -2,6 +2,7 @@ import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/features/auth/data/bitbucket_auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/http_harness.dart';
@@ -12,7 +13,10 @@ void main() {
 
   setUp(() {
     harness = HttpHarness();
-    repository = BitbucketAuthRepository((_) => harness.coordinator);
+    repository = BitbucketAuthRepository(
+      (_) => harness.coordinator,
+      () => harness.coordinator,
+    );
   });
 
   test('verify returns the account and the granted scopes', () async {
@@ -53,6 +57,25 @@ void main() {
       repository.verify(testCredentials),
       throwsA(isA<Unauthorized>()),
     );
+  });
+
+  test('the signed-in avatar is the picture of the account', () async {
+    harness.adapter.onJson('GET', accountAvatarUrl, {
+      'links': {
+        'avatar': {'href': 'https://avatars.example.com/reviewer.png'},
+      },
+    });
+
+    expect(
+      await repository.signedInAvatar(),
+      Uri.parse('https://avatars.example.com/reviewer.png'),
+    );
+  });
+
+  test('an account without a picture has no avatar', () async {
+    harness.adapter.onJson('GET', accountAvatarUrl, fixture('user'));
+
+    expect(await repository.signedInAvatar(), isNull);
   });
 
   test('verify maps a user payload it cannot read to Server', () async {

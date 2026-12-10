@@ -5,6 +5,7 @@ import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/pixel_art.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
@@ -46,7 +47,10 @@ class _BranchesTabState extends ConsumerState<BranchesTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.screenEdge,
+            vertical: Spacing.sm,
+          ),
           child: SearchBar(
             hintText: l10n.searchBranches,
             leading: const Icon(Icons.search_rounded),
@@ -94,7 +98,7 @@ class _BranchTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     title: Text(branch.name),
     subtitle: Text(
-      AppLocalizations.of(context).branchByline(
+      AppLocalizations.of(context).authorAndDate(
         branch.head.author,
         formatRelativeTime(context, branch.head.date),
       ),

@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/errors/api_failure.dart';
+import 'package:bitpocket/core/http/api_config.dart';
 import 'package:bitpocket/core/http/page_iterator.dart';
 import 'package:bitpocket/features/repositories/data/repository_dtos.dart';
 import 'package:bitpocket/features/repositories/domain/repository.dart';
@@ -7,8 +8,6 @@ import 'package:bitpocket/features/repositories/domain/workspace_repository.dart
 class BitbucketWorkspaceRepository implements WorkspaceRepository {
   const new(this._pages);
 
-  static const maxPageLength = '100';
-
   final PageIterator _pages;
 
   @override
@@ -16,7 +15,7 @@ class BitbucketWorkspaceRepository implements WorkspaceRepository {
     final memberships = await _pages.all(
       'user/workspaces',
       WorkspaceMembershipDto.fromJson,
-      query: {'pagelen': maxPageLength},
+      query: {'pagelen': ApiConfig.maxPageLength},
     );
     return [for (final m in memberships) m.workspace.toEntity()];
   }
@@ -26,7 +25,7 @@ class BitbucketWorkspaceRepository implements WorkspaceRepository {
     final repositories = await _pages.all(
       'repositories/${Uri.encodeComponent(workspace.slug)}',
       RepositoryDto.fromJson,
-      query: {'pagelen': maxPageLength, 'fields': repositoryFields},
+      query: {'pagelen': ApiConfig.maxPageLength, 'fields': repositoryFields},
     );
     try {
       return [for (final dto in repositories) dto.toEntity(workspace)];

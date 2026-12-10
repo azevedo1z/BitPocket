@@ -4,6 +4,7 @@ abstract final class ApiConfig {
   static const connectTimeout = Duration(seconds: 15);
   static const receiveTimeout = Duration(seconds: 30);
   static const maxConcurrentRequests = 4;
+  static const maxPageLength = '100';
 
   static const defaultRetryAfter = Duration(seconds: 60);
 

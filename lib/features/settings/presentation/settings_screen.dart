@@ -33,6 +33,7 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _logOut(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+    final session = ref.read(sessionProvider.notifier);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -49,7 +50,7 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed ?? false) await ref.read(sessionProvider.notifier).signOut();
+    if (confirmed ?? false) await session.signOut();
   }
 
   @override

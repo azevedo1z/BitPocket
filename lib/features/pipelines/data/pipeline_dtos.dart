@@ -90,11 +90,17 @@ const pipelineStepsFields =
     'values.state.name,values.state.result.name,values.state.stage.name';
 
 extension PipelineStateDtoMapper on PipelineStateDto? {
-  PipelineStatus toStatus() => PipelineStatus.from(
-    state: this?.name,
-    result: this?.result?.name,
-    stage: this?.stage?.name,
-  );
+  PipelineStatus toStatus() =>
+      switch ((this?.name, this?.result?.name, this?.stage?.name)) {
+        ('PENDING' || 'READY', _, _) => PipelineStatus.pending,
+        ('IN_PROGRESS', _, 'PAUSED' || 'HALTED') => PipelineStatus.paused,
+        ('IN_PROGRESS', _, _) => PipelineStatus.running,
+        ('COMPLETED', 'SUCCESSFUL', _) => PipelineStatus.successful,
+        ('COMPLETED', 'FAILED' || 'ERROR', _) => PipelineStatus.failed,
+        ('COMPLETED', 'STOPPED' || 'EXPIRED', _) => PipelineStatus.stopped,
+        ('COMPLETED', 'NOT_RUN' || 'SKIPPED', _) => PipelineStatus.notRun,
+        _ => PipelineStatus.unknown,
+      };
 }
 
 extension PipelineRunDtoMapper on PipelineRunDto {
@@ -103,7 +109,12 @@ extension PipelineRunDtoMapper on PipelineRunDto {
     uuid: uuid,
     buildNumber: buildNumber,
     status: state.toStatus(),
-    trigger: PipelineTrigger.from(trigger?.name),
+    trigger: switch (trigger?.name) {
+      'PUSH' => PipelineTrigger.push,
+      'MANUAL' => PipelineTrigger.manual,
+      'SCHEDULE' => PipelineTrigger.schedule,
+      _ => PipelineTrigger.other,
+    },
     target: switch (target) {
       PipelineTargetDto(:final pullrequest?, :final source) =>
         PullRequestTarget(pullrequest.id, sourceBranch: source),

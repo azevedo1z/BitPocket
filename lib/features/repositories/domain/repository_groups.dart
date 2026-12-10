@@ -17,38 +17,43 @@ final class WorkspaceGroup extends RepositoryGroup {
   final String workspaceName;
 }
 
+List<Repository> sortedByName(Iterable<Repository> repositories) =>
+    _sortedIgnoringCase(repositories, (repository) => repository.name);
+
 List<RepositoryGroup> groupRepositories(
-  List<Repository> repositories, {
+  List<Repository> sortedRepositories, {
   required Set<RepositoryRef> pinned,
   String query = '',
 }) {
   final needle = query.trim().toLowerCase();
-  final matching = [
-    for (final repository in repositories)
-      if (needle.isEmpty ||
-          repository.name.toLowerCase().contains(needle) ||
-          repository.ref.slug.toLowerCase().contains(needle))
-        repository,
-  ]..sort(_byName);
-
-  final pinnedRepositories = [
-    for (final repository in matching)
-      if (pinned.contains(repository.ref)) repository,
-  ];
+  final pinnedRepositories = <Repository>[];
   final byWorkspace = <String, List<Repository>>{};
-  for (final repository in matching) {
-    if (pinned.contains(repository.ref)) continue;
-    byWorkspace.putIfAbsent(repository.workspaceName, () => []).add(repository);
+  for (final repository in sortedRepositories) {
+    if (!_matches(repository, needle)) continue;
+    (pinned.contains(repository.ref)
+            ? pinnedRepositories
+            : byWorkspace.putIfAbsent(repository.workspaceName, () => []))
+        .add(repository);
   }
-  final workspaceNames = byWorkspace.keys.toList()..sort(_compareIgnoringCase);
+  final workspaces = _sortedIgnoringCase(
+    byWorkspace.entries,
+    (workspace) => workspace.key,
+  );
 
   return [
     if (pinnedRepositories.isNotEmpty) PinnedGroup(pinnedRepositories),
-    for (final name in workspaceNames) WorkspaceGroup(name, byWorkspace[name]!),
+    for (final MapEntry(key: name, value: repositories) in workspaces)
+      WorkspaceGroup(name, repositories),
   ];
 }
 
-int _byName(Repository a, Repository b) => _compareIgnoringCase(a.name, b.name);
+bool _matches(Repository repository, String lowercaseNeedle) =>
+    lowercaseNeedle.isEmpty ||
+    repository.name.toLowerCase().contains(lowercaseNeedle) ||
+    repository.ref.slug.toLowerCase().contains(lowercaseNeedle);
 
-int _compareIgnoringCase(String a, String b) =>
-    a.toLowerCase().compareTo(b.toLowerCase());
+List<T> _sortedIgnoringCase<T>(Iterable<T> items, String Function(T) textOf) {
+  final keyed = [for (final item in items) (textOf(item).toLowerCase(), item)]
+    ..sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (_, item) in keyed) item];
+}

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
@@ -27,7 +28,12 @@ class InboxScreen extends ConsumerWidget {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.screenEdge,
+              0,
+              Spacing.screenEdge,
+              Spacing.sm,
+            ),
             child: SegmentedButton<InboxFilter>(
               segments: [
                 ButtonSegment(
@@ -126,14 +132,14 @@ class _InboxList extends ConsumerWidget {
   }
 }
 
-class InboxTile extends ConsumerWidget {
+class InboxTile extends StatelessWidget {
   const new({required this.pullRequest, required this.isNew, super.key});
 
   final PullRequestSummary pullRequest;
   final bool isNew;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListTile(
       leading: Stack(

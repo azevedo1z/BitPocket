@@ -8,34 +8,10 @@ enum PipelineStatus {
   failed,
   stopped,
   notRun,
-  unknown;
-
-  factory from({String? state, String? result, String? stage}) =>
-      switch ((state, result, stage)) {
-        ('PENDING' || 'READY', _, _) => pending,
-        ('IN_PROGRESS', _, 'PAUSED' || 'HALTED') => paused,
-        ('IN_PROGRESS', _, _) => running,
-        ('COMPLETED', 'SUCCESSFUL', _) => successful,
-        ('COMPLETED', 'FAILED' || 'ERROR', _) => failed,
-        ('COMPLETED', 'STOPPED' || 'EXPIRED', _) => stopped,
-        ('COMPLETED', 'NOT_RUN' || 'SKIPPED', _) => notRun,
-        _ => unknown,
-      };
+  unknown,
 }
 
-enum PipelineTrigger {
-  push,
-  manual,
-  schedule,
-  other;
-
-  factory from(String? name) => switch (name) {
-    'PUSH' => push,
-    'MANUAL' => manual,
-    'SCHEDULE' => schedule,
-    _ => other,
-  };
-}
+enum PipelineTrigger { push, manual, schedule, other }
 
 sealed class PipelineTarget {
   const new();

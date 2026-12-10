@@ -157,7 +157,7 @@
   "branchesEmpty": "Nenhuma branch.",
   "branchesNoMatch": "Nenhuma branch corresponde a \"{query}\".",
   "searchBranches": "Buscar branches",
-  "branchByline": "{author} · {date}",
+  "authorAndDate": "{author} · {date}",
   "settingsExportLogs": "Exportar logs",
   "settingsExportFailed": "Não foi possível exportar os logs.",
   "settingsLicenses": "Licenças de código aberto",

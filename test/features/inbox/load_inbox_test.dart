@@ -148,6 +148,26 @@ void main() {
     expect((await result).items, hasLength(1));
   });
 
+  test('an error that is not an API failure ends the load as that error, '
+      'not as a failing source', () async {
+    final snapshots = loadInbox(
+      const [ReviewingIn(_web), ReviewingIn(_api)],
+      userUuid: _me,
+      pinnedOnly: false,
+    );
+    final outcome = expectLater(
+      snapshots,
+      emitsInOrder([anything, emitsError(isStateError), emitsDone]),
+    );
+    await pumpEventQueue();
+
+    pullRequests.calls['reviewing acme/web {me}']!.completeError(
+      StateError('a programming error'),
+    );
+
+    await outcome;
+  });
+
   test('no sources gives one empty, complete snapshot', () async {
     final snapshots = await loadInbox(
       const [],

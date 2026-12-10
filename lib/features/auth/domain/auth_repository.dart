@@ -11,4 +11,6 @@ final class VerifiedUser {
 
 abstract interface class AuthRepository {
   Future<VerifiedUser> verify(Credentials credentials);
+
+  Future<Uri?> signedInAvatar();
 }

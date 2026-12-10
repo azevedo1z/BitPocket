@@ -2,6 +2,7 @@ import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/http/page_iterator.dart';
 import 'package:bitpocket/features/commits/data/bitbucket_commit_repository.dart';
+import 'package:bitpocket/features/commits/data/commit_dtos.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +26,7 @@ void main() {
   });
 
   group('a commit', () {
-    test('has a title, a short hash and never shows an email', () {
+    test('has a title and a short hash', () {
       final commit = Commit(
         hash: '0123456789abcdef',
         message: 'Fix the thing\n\nIt was broken.',
@@ -35,9 +36,18 @@ void main() {
 
       expect(commit.title, 'Fix the thing');
       expect(commit.shortHash, '0123456');
-      expect(authorNameOf('Ana Author <ana@example.com>'), 'Ana Author');
-      expect(authorNameOf('<ana@example.com>'), '');
-      expect(authorNameOf('Ana Author'), 'Ana Author');
+    });
+
+    test("is authored by the name in git's author line, never the email", () {
+      String authorOf(String raw) => CommitDto(
+        hash: '0123456789abcdef',
+        date: DateTime.utc(2026, 12),
+        author: CommitAuthorDto(raw: raw),
+      ).toEntity().author;
+
+      expect(authorOf('Ana Author <ana@example.com>'), 'Ana Author');
+      expect(authorOf('<ana@example.com>'), '');
+      expect(authorOf('Ana Author'), 'Ana Author');
     });
   });
 

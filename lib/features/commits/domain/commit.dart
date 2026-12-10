@@ -14,10 +14,10 @@ final class Commit {
 
   String get title => message.split('\n').first.trim();
 
-  String get shortHash => abbreviate(hash);
+  String get shortHash => shortHashOf(hash);
 }
 
-String abbreviate(String hash) => hash.length <= _shortHashLength
+String shortHashOf(String hash) => hash.length <= _shortHashLength
     ? hash
     : hash.substring(0, _shortHashLength);
 
@@ -38,8 +38,3 @@ final class CommitPage {
 
   final String? next;
 }
-
-final _nameAndEmail = RegExp(r'^\s*(.*?)\s*<[^>]*>\s*$');
-
-String authorNameOf(String rawAuthor) =>
-    _nameAndEmail.firstMatch(rawAuthor)?.group(1) ?? rawAuthor.trim();

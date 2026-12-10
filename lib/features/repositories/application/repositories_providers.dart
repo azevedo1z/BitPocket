@@ -4,6 +4,7 @@ import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/storage/storage_providers.dart';
 import 'package:bitpocket/features/repositories/data/repositories_data_providers.dart';
 import 'package:bitpocket/features/repositories/domain/repository.dart';
+import 'package:bitpocket/features/repositories/domain/repository_groups.dart';
 import 'package:bitpocket/features/repositories/domain/workspace_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,7 +15,9 @@ final repositoriesProvider = FutureProvider<RepositoryCatalog>((ref) async {
     for (final workspace in workspaces) _list(source, workspace),
   ]);
   return RepositoryCatalog(
-    repositories: [for (final listing in listings) ...listing.repositories],
+    repositories: sortedByName([
+      for (final listing in listings) ...listing.repositories,
+    ]),
     failedWorkspaces: {
       for (final (index, listing) in listings.indexed)
         workspaces[index].slug: ?listing.failure,

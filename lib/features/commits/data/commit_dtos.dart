@@ -52,7 +52,7 @@ extension CommitDtoMapper on CommitDto {
   Commit toEntity() => Commit(
     hash: hash,
     message: message,
-    author: author?.user?.displayName ?? authorNameOf(author?.raw ?? ''),
+    author: author?.user?.displayName ?? _nameWithoutEmail(author?.raw ?? ''),
     date: date,
   );
 }
@@ -60,3 +60,8 @@ extension CommitDtoMapper on CommitDto {
 extension BranchDtoMapper on BranchDto {
   Branch toEntity() => Branch(name: name, head: target.toEntity());
 }
+
+final _nameAndEmail = RegExp(r'^\s*(.*?)\s*<[^>]*>\s*$');
+
+String _nameWithoutEmail(String rawAuthor) =>
+    _nameAndEmail.firstMatch(rawAuthor)?.group(1) ?? rawAuthor.trim();

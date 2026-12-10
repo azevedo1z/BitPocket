@@ -1,6 +1,7 @@
 import 'package:bitpocket/core/async/settled.dart';
 import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/core/widgets/pixel_art.dart';
@@ -40,7 +41,7 @@ class _PinnedRuns extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final failed = pipelines.failures.keys;
+    final failed = pipelines.failed;
     final nothingToShow =
         pipelines.runs.isEmpty && failed.isEmpty && !pipelines.isLoading;
     final header = [
@@ -51,13 +52,13 @@ class _PinnedRuns extends ConsumerWidget {
             [for (final repository in failed) repository.fullName].join(', '),
           ),
           action: TextButton(
-            onPressed: () => _reload(ref, failed.toList()),
+            onPressed: () => _reload(ref, failed),
             child: Text(l10n.retry),
           ),
         ),
       if (nothingToShow)
         Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(Spacing.xxl),
           child: Text(l10n.pipelinesEmpty, textAlign: TextAlign.center),
         ),
     ];

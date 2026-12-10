@@ -18,7 +18,17 @@ void main() {
   final web = _repo('beta', 'Web');
   final app = _repo('alpha', 'app');
   final docs = _repo('alpha', 'docs');
-  final all = [web, docs, api, app];
+  final all = sortedByName([web, docs, api, app]);
+
+  test('repositories are sorted by name ignoring case', () {
+    expect(
+      [
+        for (final repository in sortedByName([web, docs, api, app]))
+          repository.name,
+      ],
+      ['api', 'app', 'docs', 'Web'],
+    );
+  });
 
   test('groups by workspace, workspaces and names sorted ignoring case', () {
     final groups = groupRepositories(all, pinned: {});
@@ -42,7 +52,7 @@ void main() {
     final named = _repo('beta', 'svc-1', name: 'Billing Service');
 
     final groups = groupRepositories(
-      [...all, named],
+      sortedByName([...all, named]),
       pinned: {},
       query: 'BILL',
     );

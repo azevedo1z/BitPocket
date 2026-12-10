@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
+import 'package:bitpocket/core/http/api_config.dart';
 import 'package:bitpocket/core/http/api_paths.dart';
 import 'package:bitpocket/core/http/json_parsing.dart';
 import 'package:bitpocket/core/http/page_iterator.dart';
@@ -11,7 +12,6 @@ class BitbucketCommitRepository implements CommitRepository {
   const new(this._pages, this._coordinator);
 
   static const _commitsPageLength = '30';
-  static const _branchesPageLength = '100';
 
   final PageIterator _pages;
   final RequestCoordinator _coordinator;
@@ -57,7 +57,7 @@ class BitbucketCommitRepository implements CommitRepository {
       '${repositoryPath(repository)}/refs/branches',
       BranchDto.fromJson,
       query: {
-        'pagelen': _branchesPageLength,
+        'pagelen': ApiConfig.maxPageLength,
         'sort': '-target.date',
         'fields': branchesFields,
         if (name.isNotEmpty) 'q': 'name ~ "${_quoted(name)}"',

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:bitpocket/core/async/settled.dart';
-import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
@@ -37,7 +37,12 @@ class _RepositoriesScreenState extends ConsumerState<RepositoriesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              Spacing.screenEdge,
+              0,
+              Spacing.screenEdge,
+              Spacing.sm,
+            ),
             child: SearchBar(
               hintText: l10n.searchRepositories,
               leading: const Icon(Icons.search_rounded),
@@ -62,7 +67,6 @@ class _RepositoriesScreenState extends ConsumerState<RepositoriesScreen> {
                   query: _query,
                 ),
                 failedWorkspaces: catalog.failedWorkspaces.keys.toList(),
-                pinned: pinned,
                 query: _query,
                 onRefresh: () =>
                     ref.refresh(repositoriesProvider.future).settled,
@@ -75,23 +79,21 @@ class _RepositoriesScreenState extends ConsumerState<RepositoriesScreen> {
   }
 }
 
-class _RepositoryList extends ConsumerWidget {
+class _RepositoryList extends StatelessWidget {
   const new({
     required this.groups,
     required this.failedWorkspaces,
-    required this.pinned,
     required this.query,
     required this.onRefresh,
   });
 
   final List<RepositoryGroup> groups;
   final List<String> failedWorkspaces;
-  final Set<RepositoryRef> pinned;
   final String query;
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (groups.isEmpty && failedWorkspaces.isEmpty) {
       return EmptyView(
@@ -116,7 +118,7 @@ class _RepositoryList extends ConsumerWidget {
         for (final repository in group.repositories)
           () => _RepositoryTile(
             repository: repository,
-            isPinned: pinned.contains(repository.ref),
+            isPinned: group is PinnedGroup,
           ),
       ],
     ];

@@ -101,17 +101,14 @@ class InboxController extends Notifier<InboxState> {
     List<InboxSource>? only,
     InboxSnapshot? previous,
   }) async {
+    final session = ref.read(sessionProvider).value;
+    if (session == null) return;
     _loads.remove(filter)?.cancel();
     final load = _loads[filter] = _Load();
     bool isCurrent() => identical(_loads[filter], load);
 
     if (!keepShownUntilComplete && previous == null) {
       _set(filter, const AsyncLoading());
-    }
-    final session = ref.read(sessionProvider).value;
-    if (session == null) {
-      load.finish();
-      return;
     }
     final List<InboxSource> sources;
     final bool pinnedOnly;
@@ -148,6 +145,8 @@ class InboxController extends Notifier<InboxState> {
         if (keepShownUntilComplete && !snapshot.isComplete) return;
         _set(filter, AsyncData(load.changes.fold(snapshot, _applied)));
       },
+      onError: (error, stackTrace) =>
+          _set(filter, AsyncError(error, stackTrace)),
       onDone: () {
         if (isCurrent()) _loads.remove(filter);
       },
@@ -196,10 +195,12 @@ final class _Load {
   void listen(
     Stream<InboxSnapshot> snapshots, {
     required void Function(InboxSnapshot snapshot) onSnapshot,
+    required void Function(Object error, StackTrace stackTrace) onError,
     required void Function() onDone,
   }) {
     _subscription = snapshots.listen(
       onSnapshot,
+      onError: onError,
       onDone: () {
         onDone();
         finish();

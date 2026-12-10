@@ -5,6 +5,7 @@ import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
@@ -29,7 +30,12 @@ class CommitsTab extends ConsumerWidget {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.screenEdge,
+                Spacing.sm,
+                Spacing.screenEdge,
+                0,
+              ),
               child: InputChip(
                 label: Text(l10n.commitsOfBranch(name)),
                 deleteButtonTooltipMessage: l10n.commitsShowAllBranches,

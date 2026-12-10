@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/misc.dart';
 
 typedef CommitHistoryKey = (RepositoryRef, String?);
 
+typedef CommitKey = (RepositoryRef, String);
+
+typedef BranchSearchKey = (RepositoryRef, String);
+
 final class CommitHistory {
   const new({
     required this.commits,
@@ -51,13 +55,17 @@ class CommitHistoryController extends AsyncNotifier<CommitHistory> {
     final shown = state.value;
     final next = shown?.next;
     if (shown == null || next == null || shown.isLoadingMore) return;
-    state = AsyncData(
-      CommitHistory(commits: shown.commits, next: next, isLoadingMore: true),
+    final loading = CommitHistory(
+      commits: shown.commits,
+      next: next,
+      isLoadingMore: true,
     );
+    state = AsyncData(loading);
+    final (repository, _) = history;
     final result = await AsyncValue.guard(
-      () => ref.read(commitRepositoryProvider).commits(history.$1, next: next),
+      () => ref.read(commitRepositoryProvider).commits(repository, next: next),
     );
-    if (!ref.mounted) return;
+    if (!ref.mounted || !identical(state.value, loading)) return;
     state = AsyncData(switch (result) {
       AsyncData(value: final page) => CommitHistory(
         commits: [...shown.commits, ...page.commits],
@@ -72,16 +80,20 @@ class CommitHistoryController extends AsyncNotifier<CommitHistory> {
   }
 }
 
-final FutureProviderFamily<Commit, (RepositoryRef, String)> commitProvider =
-    FutureProvider.autoDispose.family<Commit, (RepositoryRef, String)>(
-      (ref, commit) =>
-          ref.watch(commitRepositoryProvider).commit(commit.$1, commit.$2),
-    );
+final FutureProviderFamily<Commit, CommitKey> commitProvider = FutureProvider
+    .autoDispose
+    .family<Commit, CommitKey>((ref, commit) {
+      final (repository, hash) = commit;
+      return ref.watch(commitRepositoryProvider).commit(repository, hash);
+    });
 
-final FutureProviderFamily<List<Branch>, (RepositoryRef, String)>
-branchesProvider = FutureProvider.autoDispose
-    .family<List<Branch>, (RepositoryRef, String)>(
-      (ref, search) => ref
+final FutureProviderFamily<List<Branch>, BranchSearchKey> branchesProvider =
+    FutureProvider.autoDispose.family<List<Branch>, BranchSearchKey>((
+      ref,
+      search,
+    ) {
+      final (repository, query) = search;
+      return ref
           .watch(commitRepositoryProvider)
-          .branches(search.$1, query: search.$2),
-    );
+          .branches(repository, query: query);
+    });

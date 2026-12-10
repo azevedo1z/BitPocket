@@ -438,6 +438,17 @@ void main() {
     expect(find.byType(InboxTile), findsNWidgets(4));
   });
 
+  testWidgets('signed out, a refresh settles without touching the inbox', (
+    tester,
+  ) async {
+    final app = await AppHarness.pump(tester);
+    final before = app.container.read(inboxControllerProvider);
+
+    await app.container.read(inboxControllerProvider.notifier).refresh();
+
+    expect(app.container.read(inboxControllerProvider), same(before));
+  });
+
   testWidgets('a load superseded by a newer one still completes', (
     tester,
   ) async {

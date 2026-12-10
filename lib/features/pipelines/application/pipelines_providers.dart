@@ -1,5 +1,4 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
-import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/features/pipelines/data/pipelines_data_providers.dart';
 import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
 import 'package:bitpocket/features/pipelines/domain/step_log.dart';
@@ -46,35 +45,36 @@ final class PinnedPipelines {
   const new({
     required this.hasPins,
     required this.runs,
-    required this.failures,
+    required this.failed,
     required this.isLoading,
   });
 
   final bool hasPins;
 
   final List<PipelineRun> runs;
-  final Map<RepositoryRef, ApiFailure> failures;
+  final List<RepositoryRef> failed;
 
   final bool isLoading;
 }
 
-final Provider<PinnedPipelines>
-pinnedPipelinesProvider = Provider.autoDispose<PinnedPipelines>((ref) {
-  final pinned = ref.watch(pinnedRepositoriesProvider);
-  final results = {
-    for (final repository in pinned)
-      repository: ref.watch(pipelineRunsProvider(repository)),
-  };
-  return PinnedPipelines(
-    hasPins: pinned.isNotEmpty,
-    runs: newestFirst([for (final result in results.values) ?result.value]),
-    failures: {
-      for (final MapEntry(key: repository, value: result) in results.entries)
-        if (result case AsyncError(:final ApiFailure error)) repository: error,
-    },
-    isLoading: results.values.any((result) => result.isLoading),
-  );
-});
+final Provider<PinnedPipelines> pinnedPipelinesProvider =
+    Provider.autoDispose<PinnedPipelines>((ref) {
+      final pinned = ref.watch(pinnedRepositoriesProvider);
+      final results = {
+        for (final repository in pinned)
+          repository: ref.watch(pipelineRunsProvider(repository)),
+      };
+      return PinnedPipelines(
+        hasPins: pinned.isNotEmpty,
+        runs: newestFirst([for (final result in results.values) ?result.value]),
+        failed: [
+          for (final MapEntry(key: repository, value: result)
+              in results.entries)
+            if (result is AsyncError) repository,
+        ],
+        isLoading: results.values.any((result) => result.isLoading),
+      );
+    });
 
 final class StepLogView {
   const new(this.log, {this.isLoadingEarlier = false, this.earlierFailure});
@@ -108,9 +108,10 @@ class StepLogController extends AsyncNotifier<StepLogView> {
     if (shown == null || !shown.log.hasEarlier || shown.isLoadingEarlier) {
       return;
     }
-    state = AsyncData(StepLogView(shown.log, isLoadingEarlier: true));
+    final loading = StepLogView(shown.log, isLoadingEarlier: true);
+    state = AsyncData(loading);
     final result = await AsyncValue.guard(() => _read(before: shown.log));
-    if (!ref.mounted) return;
+    if (!ref.mounted || !identical(state.value, loading)) return;
     state = AsyncData(switch (result) {
       AsyncData(:final value) => StepLogView(value),
       _ => StepLogView(shown.log, earlierFailure: result.error),

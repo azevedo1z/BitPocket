@@ -1,14 +1,14 @@
+import 'package:bitpocket/features/auth/data/user_dto.dart';
 import 'package:bitpocket/features/commits/data/commit_dtos.dart';
 import 'package:bitpocket/features/pipelines/data/pipeline_dtos.dart';
 import 'package:bitpocket/features/pull_requests/data/diff_dtos.dart';
 import 'package:bitpocket/features/pull_requests/data/pull_request_detail_dtos.dart';
 import 'package:bitpocket/features/pull_requests/data/pull_request_dtos.dart';
 import 'package:bitpocket/features/repositories/data/repository_dtos.dart';
-import 'package:bitpocket/features/settings/application/account_avatar.dart';
 
 const workspacesUrl = 'user/workspaces?pagelen=100';
 
-final String accountAvatarUrl = _url('user', {'fields': accountAvatarFields});
+final String accountAvatarUrl = _url('user', {'fields': userAvatarFields});
 
 String _url(String path, Map<String, String> query) =>
     Uri(path: path, queryParameters: query).toString();

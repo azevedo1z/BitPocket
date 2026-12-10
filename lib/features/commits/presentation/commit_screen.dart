@@ -1,6 +1,7 @@
 import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
@@ -25,7 +26,7 @@ class CommitScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: BackArrow(parent: RepoRoute(route.repository)),
-        title: Text(l10n.commitTitle(abbreviate(route.hash))),
+        title: Text(l10n.commitTitle(shortHashOf(route.hash))),
       ),
       body: AsyncValueView(
         value: ref.watch(provider),
@@ -54,14 +55,17 @@ class _CommitBody extends ConsumerWidget {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.screenEdge,
+              vertical: Spacing.sm,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SelectableText(commit.message.trim()),
-                const SizedBox(height: 8),
+                const SizedBox(height: Spacing.sm),
                 Text(
-                  l10n.branchByline(
+                  l10n.authorAndDate(
                     commit.author,
                     formatDateTime(context, commit.date),
                   ),

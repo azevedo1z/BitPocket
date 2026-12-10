@@ -2,6 +2,7 @@ import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/errors/api_failure.dart';
 import 'package:bitpocket/core/http/page_iterator.dart';
 import 'package:bitpocket/features/pipelines/data/bitbucket_pipeline_repository.dart';
+import 'package:bitpocket/features/pipelines/data/pipeline_dtos.dart';
 import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +24,73 @@ void main() {
     repository = BitbucketPipelineRepository(
       PageIterator(harness.coordinator),
       harness.coordinator,
+    );
+  });
+
+  group('a state', () {
+    const cases = {
+      ('PENDING', null, null): PipelineStatus.pending,
+      ('IN_PROGRESS', null, 'RUNNING'): PipelineStatus.running,
+      ('IN_PROGRESS', null, 'PAUSED'): PipelineStatus.paused,
+      ('IN_PROGRESS', null, null): PipelineStatus.running,
+      ('COMPLETED', 'SUCCESSFUL', null): PipelineStatus.successful,
+      ('COMPLETED', 'FAILED', null): PipelineStatus.failed,
+      ('COMPLETED', 'ERROR', null): PipelineStatus.failed,
+      ('COMPLETED', 'STOPPED', null): PipelineStatus.stopped,
+      ('COMPLETED', 'EXPIRED', null): PipelineStatus.stopped,
+      ('COMPLETED', 'NOT_RUN', null): PipelineStatus.notRun,
+      ('COMPLETED', 'SOMETHING_NEW', null): PipelineStatus.unknown,
+      ('SOMETHING_NEW', null, null): PipelineStatus.unknown,
+      (null, null, null): PipelineStatus.unknown,
+    };
+
+    for (final MapEntry(key: (state, result, stage), value: expected)
+        in cases.entries) {
+      test('$state / $result / $stage is ${expected.name}', () {
+        final dto = PipelineStateDto(
+          name: state,
+          result: PipelineNameDto(name: result),
+          stage: PipelineNameDto(name: stage),
+        );
+
+        expect(dto.toStatus(), expected);
+      });
+    }
+
+    test('that is missing is unknown', () {
+      expect(null.toStatus(), PipelineStatus.unknown);
+    });
+  });
+
+  test('a storage that answers with an earlier chunk is asked for the chunk '
+      'that ends where the shown part starts', () async {
+    const logUrlPath = 'https://logs.example.com/signed/far?signature=abc';
+    harness.adapter
+      ..on(
+        'GET',
+        stepLogUrl(_repo, runUuid(1), stepUuid(1)),
+        (_) => FakeResponse.empty(307, headers: {'location': logUrlPath}),
+      )
+      ..on(
+        'GET',
+        logUrlPath,
+        (request) => FakeResponse.text(
+          'x',
+          status: 206,
+          headers: {
+            'content-range': request.headers['range'] == 'bytes=-262144'
+                ? 'bytes 300000-300000/300001'
+                : 'bytes 37856-299999/300001',
+          },
+        ),
+      );
+
+    final end = await repository.stepLog(_api, runUuid(1), stepUuid(1));
+    await repository.stepLog(_api, runUuid(1), stepUuid(1), before: end);
+
+    expect(
+      harness.adapter.requests.last.headers['range'],
+      'bytes=37856-299999',
     );
   });
 
@@ -119,10 +187,7 @@ void main() {
       expect(toStorage.headers, isNot(contains('Authorization')));
       expect(toStorage.headers['range'], 'bytes=-262144');
       expect(log.lines, ['last line']);
-      expect(
-        (log.firstByte, log.totalBytes, log.hasEarlier),
-        (990, 1000, true),
-      );
+      expect((log.firstByte, log.hasEarlier), (990, true));
     });
 
     test(

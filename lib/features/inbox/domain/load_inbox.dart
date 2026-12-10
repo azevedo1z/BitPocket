@@ -49,8 +49,13 @@ class LoadInbox {
                   items[item.key] = item;
                 }
               },
-              onError: (Object error) {
-                failures[source] = error is ApiFailure ? error : const Server();
+              onError: (Object error, StackTrace stackTrace) {
+                if (error is ApiFailure) {
+                  failures[source] = error;
+                } else if (!controller.isClosed) {
+                  controller.addError(error, stackTrace);
+                  unawaited(controller.close());
+                }
               },
             )
             .whenComplete(() {

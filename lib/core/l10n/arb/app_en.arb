@@ -495,8 +495,8 @@
     }
   },
   "searchBranches": "Search branches",
-  "branchByline": "{author} · {date}",
-  "@branchByline": {
+  "authorAndDate": "{author} · {date}",
+  "@authorAndDate": {
     "placeholders": {
       "author": {
         "type": "String"

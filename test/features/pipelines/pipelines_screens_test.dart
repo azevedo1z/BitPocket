@@ -1,5 +1,6 @@
 import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
+import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
 import 'package:bitpocket/features/pipelines/presentation/pipeline_run_screen.dart';
 import 'package:bitpocket/features/pipelines/presentation/pipeline_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -156,6 +157,27 @@ void main() {
       expect(find.text('globex/mobile'), findsOneWidget);
       expect(find.byType(PipelineRunTile), findsNWidgets(3));
       expect(app.adapter.requests.length - before, 2);
+    });
+
+    testWidgets('a pinned repository that fails for a reason other than the '
+        'API is named too', (tester) async {
+      await AppHarness.pump(
+        tester,
+        storedSession: testSession,
+        preferences: {
+          _pinsKey: ['acme/api'],
+        },
+        serve: serveSampleAccount,
+        overrides: [
+          pipelineRunsProvider(_api)
+              .overrideWith((ref) => throw StateError('a programming error')),
+        ],
+      );
+
+      await open(tester);
+
+      expect(find.text('Could not load: acme/api'), findsOneWidget);
+      expect(find.text('No pipeline runs yet.'), findsNothing);
     });
 
     testWidgets('a pinned repository that fails is named, the others still '
