@@ -217,9 +217,7 @@ void main() {
             authoredUrl('acme', testAccount.uuid),
             _pullRequests('acme/web-app', [5]),
           )
-          ..onJson('GET', authoredUrl('globex', testAccount.uuid), {
-            'values': <Object>[],
-          });
+          ..onJson('GET', authoredUrl('globex', testAccount.uuid), emptyPage);
         _serveStatuses(adapter, 'acme/web-app', [5]);
       },
     );
@@ -341,9 +339,11 @@ void main() {
             for (final name in names) {'name': name, 'full_name': 'acme/$name'},
           ],
         })
-        ..onJson('GET', reviewingUrl('acme/repo-3', testAccount.uuid), {
-          'values': <Object>[],
-        }),
+        ..onJson(
+          'GET',
+          reviewingUrl('acme/repo-3', testAccount.uuid),
+          emptyPage,
+        ),
     );
 
     expect(_count(app.adapter, _isReviewingQuery), 1);
@@ -487,10 +487,15 @@ void main() {
       },
     );
     final list = find.byType(Scrollable).last;
+    final newest = find.text(
+      tester.widget<InboxTile>(find.byType(InboxTile).first).pullRequest.title,
+    );
+    final oldest = find.text('Change 40');
 
-    await tester.drag(list, const Offset(0, -6000));
+    await tester.scrollUntilVisible(oldest, 500, scrollable: list);
     await tester.pumpAndSettle();
-    await tester.drag(list, const Offset(0, 6000));
+    expect(newest, findsNothing);
+    await tester.scrollUntilVisible(newest, -500, scrollable: list);
     await tester.pumpAndSettle();
 
     final asked = _count(app.adapter, _isStatusQuery);

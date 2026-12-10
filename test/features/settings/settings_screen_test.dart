@@ -1,16 +1,23 @@
 import 'package:bitpocket/features/auth/presentation/login_screen.dart';
+import 'package:bitpocket/features/settings/presentation/settings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/bitbucket_routes.dart';
+import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/http_harness.dart';
 import '../../support/sample_account.dart';
+import '../../support/session_steps.dart';
 
-Future<AppHarness> _openSettings(WidgetTester tester) async {
+Future<AppHarness> _openSettings(
+  WidgetTester tester, {
+  void Function(FakeBitbucketAdapter adapter) serve = serveSampleAccount,
+}) async {
   final app = await AppHarness.pump(
     tester,
     storedSession: testSession,
-    serve: serveSampleAccount,
+    serve: serve,
   );
   await tester.tap(find.text('Settings').last);
   await tester.pumpAndSettle();
@@ -24,6 +31,52 @@ void main() {
     expect(find.text(testAccount.displayName), findsOneWidget);
     expect(find.text(testCredentials.email), findsOneWidget);
     expect(find.text('1.2.0 (7)'), findsOneWidget);
+  });
+
+  group('the profile picture', () {
+    Future<void> openWithPicture(WidgetTester tester, FakeResponse answer) =>
+        _openSettings(
+          tester,
+          serve: (adapter) {
+            serveSampleAccount(adapter);
+            adapter.on('GET', accountAvatarUrl, (_) => answer);
+          },
+        );
+
+    FakeResponse pictureAt(String address) => FakeResponse.json({
+      'links': {
+        'avatar': {'href': address},
+      },
+    });
+
+    Finder picture() => find.descendant(
+      of: find.byType(SettingsScreen),
+      matching: find.byType(Image),
+    );
+
+    testWidgets('is the one Bitbucket has for the account', (tester) async {
+      await openWithPicture(
+        tester,
+        pictureAt('https://avatars.example.com/me.png'),
+      );
+
+      expect(picture(), findsOneWidget);
+    });
+
+    for (final (reason, answer) in [
+      (
+        'its address is not https',
+        pictureAt('http://avatars.example.com/me.png'),
+      ),
+      ('Bitbucket fails to say where it is', FakeResponse.empty(503)),
+    ]) {
+      testWidgets('is the initials when $reason', (tester) async {
+        await openWithPicture(tester, answer);
+
+        expect(picture(), findsNothing);
+        expect(find.text('TR'), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('exports the log as a text file that names requests and holds '
@@ -41,26 +94,47 @@ void main() {
     expect(text, isNot(contains('Basic ')));
   });
 
-  testWidgets('opens the open-source licenses', (tester) async {
+  testWidgets('says when the log could not be exported', (tester) async {
+    final app = await _openSettings(tester);
+    app.shares.failure = Exception('no app can receive the file');
+
+    await tester.tap(find.text('Export logs'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not export the logs.'), findsOneWidget);
+    expect(app.shares.shared, isEmpty);
+  });
+
+  testWidgets('opens the open-source licenses under the app name and version', (
+    tester,
+  ) async {
     await _openSettings(tester);
 
     await tester.tap(find.text('Open-source licenses'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LicensePage), findsOneWidget);
-    expect(find.text('BitPocket'), findsWidgets);
+    expect(find.text('BitPocket'), findsOneWidget);
+    expect(find.text('1.2.0 (7)'), findsOneWidget);
   });
 
   testWidgets('logging out returns to the login screen', (tester) async {
     await _openSettings(tester);
 
-    await tester.tap(find.text('Log out'));
-
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
-    await tester.pumpAndSettle();
+    await logOut(tester);
 
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('cancelling the log out keeps the session', (tester) async {
+    final app = await _openSettings(tester);
+
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(await app.storedSession(), isNotNull);
   });
 }

@@ -39,8 +39,17 @@ Map<String, Object?> _firstPage({bool more = true}) => {
   if (more) 'next': _secondPage,
 };
 
-Future<void> _scrollToEnd(WidgetTester tester) async {
-  await tester.drag(find.byType(CommitTile).first, const Offset(0, -6000));
+Future<void> _scrollDownTo(WidgetTester tester, String text) async {
+  await tester.scrollUntilVisible(
+    find.text(text),
+    500,
+    scrollable: find
+        .ancestor(
+          of: find.byType(CommitTile).first,
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
   await tester.pumpAndSettle();
 }
 
@@ -60,11 +69,16 @@ void main() {
       await app.go(const RepoRoute(_api, tab: RepoTab.commits).location);
 
       expect(find.text('Commit 40'), findsOneWidget);
-      expect(find.textContaining('Ana Author'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(CommitTile, 'Commit 40'),
+          matching: find.text('Ana Author · 4 d ago · aaaaaaa'),
+        ),
+        findsOneWidget,
+      );
       expect(app.adapter.countOf('GET', _secondPage), 0);
 
-      await _scrollToEnd(tester);
-      await _scrollToEnd(tester);
+      await _scrollDownTo(tester, 'The oldest commit');
 
       expect(find.text('The oldest commit'), findsOneWidget);
       expect(app.adapter.countOf('GET', _secondPage), 1);
@@ -81,13 +95,12 @@ void main() {
       );
       await app.go(const RepoRoute(_api, tab: RepoTab.commits).location);
 
-      await _scrollToEnd(tester);
+      await _scrollDownTo(
+        tester,
+        'Bitbucket had a problem answering. Try again.',
+      );
 
       expect(find.text('Commit 1'), findsOneWidget);
-      expect(
-        find.text('Bitbucket had a problem answering. Try again.'),
-        findsOneWidget,
-      );
       expect(app.adapter.countOf('GET', _secondPage), 1);
 
       app.adapter.onJson('GET', _secondPage, {
@@ -95,16 +108,13 @@ void main() {
       });
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      await _scrollToEnd(tester);
-
-      expect(find.text('The oldest commit'), findsOneWidget);
+      await _scrollDownTo(tester, 'The oldest commit');
     });
 
     testWidgets('says when there are no commits', (tester) async {
       final app = await _pump(
         tester,
-        (adapter) =>
-            adapter.onJson('GET', commitsUrl(_repo), {'values': <Object>[]}),
+        (adapter) => adapter.onJson('GET', commitsUrl(_repo), emptyPage),
       );
 
       await app.go(const RepoRoute(_api, tab: RepoTab.commits).location);
@@ -121,7 +131,7 @@ void main() {
       ..onJson('GET', branchesUrl(_repo, query: 'log'), {
         'values': [branchJson('feature/login')],
       })
-      ..onJson('GET', branchesUrl(_repo, query: 'zzz'), {'values': <Object>[]});
+      ..onJson('GET', branchesUrl(_repo, query: 'zzz'), emptyPage);
 
     Future<void> search(WidgetTester tester, String text) async {
       await tester.enterText(find.byType(SearchBar), text);

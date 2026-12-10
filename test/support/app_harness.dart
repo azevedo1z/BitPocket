@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'bitbucket_routes.dart';
 import 'fake_bitbucket_adapter.dart';
 import 'http_harness.dart';
+import 'sample_account.dart';
 
 const testAccount = Account(
   uuid: '{11111111-1111-4111-8111-111111111111}',
@@ -36,7 +37,7 @@ const allScopesHeader =
     'write:pullrequest:bitbucket, read:pipeline:bitbucket';
 
 void serveNoWorkspaces(FakeBitbucketAdapter adapter) =>
-    adapter.onJson('GET', workspacesUrl, {'values': <Object>[]});
+    adapter.onJson('GET', workspacesUrl, emptyPage);
 
 final class RecordingLinkLauncher implements LinkLauncher {
   final List<Uri> opened = [];
@@ -57,10 +58,13 @@ Future<void> pumpFor(
 
 final class RecordingTextFileSharer implements TextFileSharer {
   final List<({String fileName, String text})> shared = [];
+  Exception? failure;
 
   @override
-  Future<void> share({required String fileName, required String text}) async =>
-      shared.add((fileName: fileName, text: text));
+  Future<void> share({required String fileName, required String text}) async {
+    if (failure case final failure?) throw failure;
+    shared.add((fileName: fileName, text: text));
+  }
 }
 
 final class FixedAppInfo implements AppInfo {

@@ -1,4 +1,6 @@
+import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/features/pull_requests/presentation/open_pull_requests_tab.dart';
+import 'package:bitpocket/features/pull_requests/presentation/pull_request_row_status.dart';
 import 'package:bitpocket/features/repositories/presentation/repo_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,8 +114,7 @@ void main() {
   testWidgets('no workspaces shows the empty state', (tester) async {
     await _openRepositories(
       tester,
-      serve: (adapter) =>
-          adapter.onJson('GET', workspacesUrl, {'values': <Object>[]}),
+      serve: (adapter) => adapter.onJson('GET', workspacesUrl, emptyPage),
     );
 
     expect(find.text('You have no repositories yet.'), findsOneWidget);
@@ -262,13 +263,58 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
+    testWidgets('shows who reviewed each pull request and asks for no build '
+        'status', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final openPullRequests = fixture('pullrequests_open');
+      final reviewed =
+          (openPullRequests['values'] as List<dynamic>).first
+              as Map<String, dynamic>;
+      reviewed['participants'] = [
+        {
+          'user': {
+            'uuid': '{bbbbbbbb-0000-4000-8000-000000000002}',
+            'display_name': 'Bruno Builder',
+          },
+          'state': 'approved',
+        },
+      ];
+
+      final app = await openWebApp(
+        tester,
+        (adapter) => adapter.onJson(
+          'GET',
+          openPullRequestsUrl('acme/web-app'),
+          openPullRequests,
+        ),
+      );
+
+      expect(find.byType(PullRequestTile), findsNWidgets(2));
+      expect(
+        find.bySemanticsLabel(RegExp('Bruno Builder: Approved')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PullRequestReviews),
+          matching: find.byType(Avatar),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        app.adapter.requests.where((r) => r.uri.path.endsWith('/statuses')),
+        isEmpty,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('says when there are no open pull requests', (tester) async {
       await openWebApp(
         tester,
         (adapter) => adapter.onJson(
           'GET',
           openPullRequestsUrl('acme/web-app'),
-          {'values': <Object>[]},
+          emptyPage,
         ),
       );
 

@@ -17,7 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_bitbucket_adapter.dart';
-import '../../support/fixtures.dart';
+import '../../support/session_steps.dart';
 
 final class _CountingCredentialStore implements CredentialStore {
   new(this._store);
@@ -150,24 +150,9 @@ void main() {
 
     testWidgets('after sign-in', (tester) async {
       final app = await AppHarness.pump(tester);
-      app.adapter.on(
-        'GET',
-        'user',
-        (_) => FakeResponse.json(
-          fixture('user'),
-          headers: {'x-oauth-scopes': allScopesHeader},
-        ),
-      );
+      serveSignedInUser(app.adapter);
 
-      await tester.enterText(find.byType(TextField).at(0), credentials.email);
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        credentials.apiToken,
-      );
-      await tester.pump();
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign in'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-      await tester.pumpAndSettle();
+      await signIn(tester, credentials);
 
       expect(find.byType(InboxScreen), findsOneWidget);
       expect(logged(app), isNot(contains(credentials.apiToken)));
@@ -202,12 +187,7 @@ void main() {
     );
     await app.go(SettingsRoute.path);
 
-    await tester.tap(find.text('Log out'));
-
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
-    await tester.pumpAndSettle();
+    await logOut(tester);
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(await app.storedSession(), isNull);
@@ -224,12 +204,7 @@ void main() {
     );
     await app.go(SettingsRoute.path);
 
-    await tester.tap(find.text('Log out'));
-
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
-    await tester.pumpAndSettle();
+    await logOut(tester);
 
     await cancelled;
   });
@@ -240,21 +215,9 @@ void main() {
     final app = await AppHarness.pump(tester);
     await app.go(SettingsRoute.path);
     expect(find.byType(LoginScreen), findsOneWidget);
-    app.adapter.on(
-      'GET',
-      'user',
-      (_) => FakeResponse.json(
-        fixture('user'),
-        headers: {'x-oauth-scopes': allScopesHeader},
-      ),
-    );
+    serveSignedInUser(app.adapter);
 
-    await tester.enterText(find.byType(TextField).at(0), 'r@example.com');
-    await tester.enterText(find.byType(TextField).at(1), 'token');
-    await tester.pump();
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign in'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-    await tester.pumpAndSettle();
+    await signIn(tester);
 
     expect(app.location, SettingsRoute.path);
   });

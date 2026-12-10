@@ -5,7 +5,7 @@ import 'package:bitpocket/features/commits/data/bitbucket_commit_repository.dart
 import 'package:bitpocket/features/pipelines/data/bitbucket_pipeline_repository.dart';
 import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
 import 'package:bitpocket/features/pull_requests/data/bitbucket_pull_request_repository.dart';
-import 'package:bitpocket/features/pull_requests/domain/comments.dart';
+import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
 import 'package:bitpocket/features/repositories/data/bitbucket_workspace_repository.dart';
@@ -92,12 +92,11 @@ void main() {
           ),
           hasLength(6),
         );
-        await pullRequests.buildStatus(pullRequest);
+        expect(await pullRequests.buildStatus(pullRequest), BuildStatus.failed);
       });
     }
 
-    test('every inline comment carries the revision it was made on and its '
-        'web link', () async {
+    test('every inline comment carries the revision it was made on', () async {
       harness.adapter.onJson(
         'GET',
         commentsUrl(repo, id),
@@ -111,7 +110,6 @@ void main() {
 
       expect(inline, isNotEmpty);
       expect(inline.where((comment) => comment.revision == null), isEmpty);
-      expect(inline, everyElement(isA<PullRequestComment>()));
     });
 
     test('pipeline runs, one run and its steps', () async {

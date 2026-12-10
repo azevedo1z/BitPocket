@@ -1,4 +1,3 @@
-import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/features/auth/presentation/login_screen.dart';
 import 'package:bitpocket/features/inbox/presentation/inbox_screen.dart';
@@ -13,18 +12,21 @@ import '../support/fake_bitbucket_adapter.dart';
 import '../support/fixtures.dart';
 import '../support/sample_account.dart';
 
-const _repo = 'acme/web-app';
 const _pullRequestLink = 'https://bitbucket.org/acme/web-app/pull-requests/42';
 
 void _serve(FakeBitbucketAdapter adapter) {
   serveSampleAccount(adapter);
   adapter
-    ..onJson('GET', pullRequestUrl(_repo, 42), fixture('pullrequest_detail'))
-    ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', diffstatUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', openPullRequestsUrl(_repo), {'values': <Object>[]});
+    ..onJson(
+      'GET',
+      pullRequestUrl(webAppFullName, 42),
+      fixture('pullrequest_detail'),
+    )
+    ..onJson('GET', activityUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', commentsUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', diffstatUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', buildChecksUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', openPullRequestsUrl(webAppFullName), emptyPage);
 }
 
 Future<void> _openWithBitPocket(WidgetTester tester, String link) async {
@@ -50,7 +52,7 @@ void main() {
 
     expect(find.byType(PullRequestScreen), findsOneWidget);
     expect(app.location, '/repos/acme/web-app/pull-requests/42');
-    expect(app.adapter.countOf('GET', pullRequestUrl(_repo, 42)), 1);
+    expect(app.adapter.countOf('GET', pullRequestUrl(webAppFullName, 42)), 1);
   });
 
   testWidgets('a screen opened by a link still has a way back, to its '
@@ -79,11 +81,7 @@ void main() {
     await _openWithBitPocket(tester, 'https://bitbucket.org/acme/web-app');
 
     expect(find.byType(RepoScreen), findsOneWidget);
-    expect(
-      app.location,
-      const RepoRoute(RepositoryRef(workspace: 'acme', slug: 'web-app'))
-          .location,
-    );
+    expect(app.location, const RepoRoute(webApp).location);
   });
 
   testWidgets('a link the app has no screen for opens in the browser and '

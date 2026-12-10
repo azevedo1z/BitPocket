@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/features/pipelines/presentation/pipeline_run_screen.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
+import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_screen.dart';
+import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,9 +17,6 @@ import '../../support/fixtures.dart';
 import '../../support/gestures.dart';
 import '../../support/sample_account.dart';
 import '../pipelines/pipeline_payloads.dart';
-
-const _repo = 'acme/web-app';
-const _webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
 
 Map<String, dynamic> _detail({String? myState, String state = 'OPEN'}) {
   final detail = fixture('pullrequest_detail')..['state'] = state;
@@ -40,11 +38,19 @@ void _servePullRequest(
 }) {
   serveSampleAccount(adapter);
   adapter
-    ..onJson('GET', pullRequestUrl(_repo, 42), detail ?? _detail())
-    ..onJson('GET', activityUrl(_repo, 42), fixture('pullrequest_activity'))
-    ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
-    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': checks});
+    ..onJson('GET', pullRequestUrl(webAppFullName, 42), detail ?? _detail())
+    ..onJson(
+      'GET',
+      activityUrl(webAppFullName, 42),
+      fixture('pullrequest_activity'),
+    )
+    ..onJson('GET', commentsUrl(webAppFullName, 42), emptyPage)
+    ..onJson(
+      'GET',
+      diffstatUrl(webAppFullName, 42),
+      fixture('pullrequest_diffstat'),
+    )
+    ..onJson('GET', buildChecksUrl(webAppFullName, 42), {'values': checks});
 }
 
 Future<AppHarness> _open(
@@ -58,7 +64,7 @@ Future<AppHarness> _open(
     serve: (adapter) =>
         _servePullRequest(adapter, detail: detail, checks: checks),
   );
-  await app.go(const PullRequestRoute(_webApp, 42).location);
+  await app.go(const PullRequestRoute(webApp, 42).location);
   return app;
 }
 
@@ -78,14 +84,31 @@ Finder get _approvedByMe => find.bySemanticsLabel(RegExp('You approved'));
 
 Finder get _approveButton => find.widgetWithText(FilledButton, 'Approve');
 
-Future<void> _openMergeDialog(WidgetTester tester, AppHarness app) async {
-  app.adapter.onJson('GET', branchUrl(_repo, 'main'), {
-    'merge_strategies': ['merge_commit', 'squash'],
-    'default_merge_strategy': 'squash',
-  });
+Future<void> _chooseMoreAction(WidgetTester tester, String action) async {
   await tester.tap(find.byTooltip('More actions'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Merge'));
+  await tester.tap(find.text(action));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openMergeDialog(
+  WidgetTester tester,
+  AppHarness app, {
+  List<String> strategies = const ['merge_commit', 'squash'],
+}) async {
+  app.adapter.onJson('GET', branchUrl(webAppFullName, 'main'), {
+    'merge_strategies': strategies,
+    'default_merge_strategy': ?strategies.lastOrNull,
+  });
+  await _chooseMoreAction(tester, 'Merge');
+}
+
+Future<void> _openDeclineDialog(WidgetTester tester) =>
+    _chooseMoreAction(tester, 'Decline');
+
+Future<void> _decline(WidgetTester tester) async {
+  await _openDeclineDialog(tester);
+  await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
   await tester.pumpAndSettle();
 }
 
@@ -98,8 +121,10 @@ void main() {
       storedSession: testSession,
       serve: (adapter) {
         _servePullRequest(adapter);
-        serveReviewing(adapter, {_repo: fixture('pullrequests_reviewing')});
-        adapter.onJson('GET', statusesUrl(_repo, 40), {'values': <Object>[]});
+        serveReviewing(adapter, {
+          webAppFullName: fixture('pullrequests_reviewing'),
+        });
+        adapter.onJson('GET', statusesUrl(webAppFullName, 40), emptyPage);
       },
     );
 
@@ -159,7 +184,7 @@ void main() {
     };
 
     void serveRun(FakeBitbucketAdapter adapter, int number) => adapter
-      ..onJson('GET', pipelinesUrl(_repo), {
+      ..onJson('GET', pipelinesUrl(webAppFullName), {
         'values': [
           runJson(number: 9, branch: 'main'),
           runJson(number: number, pullRequest: 42),
@@ -167,12 +192,14 @@ void main() {
       })
       ..onJson(
         'GET',
-        pipelineUrl(_repo, runUuid(number)),
+        pipelineUrl(webAppFullName, runUuid(number)),
         runJson(number: number, pullRequest: 42),
       )
-      ..onJson('GET', pipelineStepsUrl(_repo, runUuid(number)), {
-        'values': <Object>[],
-      });
+      ..onJson(
+        'GET',
+        pipelineStepsUrl(webAppFullName, runUuid(number)),
+        emptyPage,
+      );
 
     testWidgets('opens its pipeline when the pipeline is the only check', (
       tester,
@@ -210,7 +237,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('Build passed')));
       await tester.pumpAndSettle();
 
-      expect(app.adapter.countOf('GET', buildChecksUrl(_repo, 42)), 1);
+      expect(app.adapter.countOf('GET', buildChecksUrl(webAppFullName, 42)), 1);
     });
 
     testWidgets('lists every check when there are several, so a failure '
@@ -237,6 +264,25 @@ void main() {
       expect(find.text('Pipeline #8'), findsOneWidget);
     });
 
+    testWidgets('a check that is not a pipeline opens nothing', (tester) async {
+      final app = await _open(
+        tester,
+        checks: [
+          check('Pipeline', 'SUCCESSFUL', pipeline: 8),
+          check('SonarCloud', 'FAILED'),
+        ],
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('Build failed')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('SonarCloud'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('SonarCloud'), findsOneWidget);
+      expect(find.byType(PipelineRunScreen), findsNothing);
+      expect(app.adapter.countOf('GET', pipelinesUrl(webAppFullName)), 0);
+    });
+
     testWidgets('says so when the pipeline is not among the recent runs', (
       tester,
     ) async {
@@ -244,7 +290,7 @@ void main() {
         tester,
         checks: [check('Pipeline', 'SUCCESSFUL', pipeline: 3)],
       );
-      app.adapter.onJson('GET', pipelinesUrl(_repo), {
+      app.adapter.onJson('GET', pipelinesUrl(webAppFullName), {
         'values': [runJson(number: 9, branch: 'main')],
       });
 
@@ -256,6 +302,55 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('says when nobody reviews it', (tester) async {
+    await _open(tester, detail: _detail()..['participants'] = <Object>[]);
+
+    expect(find.text('No reviewers'), findsOneWidget);
+    expect(find.byType(ReviewStateIcon), findsNothing);
+  });
+
+  testWidgets('says when there are no comments', (tester) async {
+    await _open(tester);
+
+    await _scrollTo(tester, find.text('No comments yet.'));
+
+    expect(find.byType(CommentThreadCard), findsNothing);
+  });
+
+  testWidgets('activity that fails to load offers a retry', (tester) async {
+    final app = await AppHarness.pump(
+      tester,
+      storedSession: testSession,
+      serve: (adapter) {
+        _servePullRequest(adapter);
+        adapter.on(
+          'GET',
+          activityUrl(webAppFullName, 42),
+          (_) => FakeResponse.empty(503),
+        );
+      },
+    );
+    await app.go(const PullRequestRoute(webApp, 42).location);
+    await _scrollTo(
+      tester,
+      find.text('Bitbucket had a problem answering. Try again.'),
+    );
+    app.adapter.onJson(
+      'GET',
+      activityUrl(webAppFullName, 42),
+      fixture('pullrequest_activity'),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ana Author commented'), findsOneWidget);
+    expect(
+      find.text('Bitbucket had a problem answering. Try again.'),
+      findsNothing,
+    );
   });
 
   testWidgets('shows the description', (tester) async {
@@ -276,7 +371,7 @@ void main() {
     final app = await _open(tester);
     final approve = app.adapter.hold(
       'POST',
-      pullRequestActionUrl(_repo, 42, 'approve'),
+      pullRequestActionUrl(webAppFullName, 42, 'approve'),
     );
 
     await tester.tap(_approveButton);
@@ -287,18 +382,21 @@ void main() {
 
     app.adapter.onJson(
       'GET',
-      pullRequestUrl(_repo, 42),
+      pullRequestUrl(webAppFullName, 42),
       _detail(myState: 'approved'),
     );
     approve.complete(FakeResponse.json({'approved': true}));
     await tester.pumpAndSettle();
 
     expect(
-      app.adapter.countOf('POST', pullRequestActionUrl(_repo, 42, 'approve')),
+      app.adapter.countOf(
+        'POST',
+        pullRequestActionUrl(webAppFullName, 42, 'approve'),
+      ),
       1,
     );
     expect(find.text('Approved'), findsOneWidget);
-    expect(app.adapter.countOf('GET', pullRequestUrl(_repo, 42)), 2);
+    expect(app.adapter.countOf('GET', pullRequestUrl(webAppFullName, 42)), 2);
   });
 
   testWidgets('a review action does not load the comments again', (
@@ -306,16 +404,20 @@ void main() {
   ) async {
     final app = await _open(tester);
     app.adapter
-      ..onJson('POST', pullRequestActionUrl(_repo, 42, 'approve'), {
+      ..onJson('POST', pullRequestActionUrl(webAppFullName, 42, 'approve'), {
         'approved': true,
       })
-      ..onJson('GET', pullRequestUrl(_repo, 42), _detail(myState: 'approved'));
+      ..onJson(
+        'GET',
+        pullRequestUrl(webAppFullName, 42),
+        _detail(myState: 'approved'),
+      );
 
     await tester.tap(_approveButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Approved'), findsOneWidget);
-    expect(app.adapter.countOf('GET', commentsUrl(_repo, 42)), 1);
+    expect(app.adapter.countOf('GET', commentsUrl(webAppFullName, 42)), 1);
   });
 
   testWidgets('pulling to refresh loads the comments and the build again', (
@@ -326,8 +428,8 @@ void main() {
     await pullToRefresh(tester, find.byType(ListView));
     await tester.pumpAndSettle();
 
-    expect(app.adapter.countOf('GET', commentsUrl(_repo, 42)), 2);
-    expect(app.adapter.countOf('GET', buildChecksUrl(_repo, 42)), 2);
+    expect(app.adapter.countOf('GET', commentsUrl(webAppFullName, 42)), 2);
+    expect(app.adapter.countOf('GET', buildChecksUrl(webAppFullName, 42)), 2);
   });
 
   testWidgets('comments that fail to load offer a retry', (tester) async {
@@ -338,13 +440,13 @@ void main() {
         _servePullRequest(adapter);
         adapter.on(
           'GET',
-          commentsUrl(_repo, 42),
+          commentsUrl(webAppFullName, 42),
           (_) => FakeResponse.empty(403),
         );
       },
     );
-    await app.go(const PullRequestRoute(_webApp, 42).location);
-    app.adapter.onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]});
+    await app.go(const PullRequestRoute(webApp, 42).location);
+    app.adapter.onJson('GET', commentsUrl(webAppFullName, 42), emptyPage);
 
     await _scrollTo(tester, find.text('Comments'));
     await tester.tap(find.widgetWithText(TextButton, 'Retry'));
@@ -357,10 +459,12 @@ void main() {
     tester,
   ) async {
     final app = await _open(tester);
-    app.adapter.onJson('POST', pullRequestActionUrl(_repo, 42, 'approve'), {
-      'approved': true,
-    });
-    final reload = app.adapter.hold('GET', pullRequestUrl(_repo, 42));
+    app.adapter.onJson(
+      'POST',
+      pullRequestActionUrl(webAppFullName, 42, 'approve'),
+      {'approved': true},
+    );
+    final reload = app.adapter.hold('GET', pullRequestUrl(webAppFullName, 42));
 
     await tester.tap(_approveButton);
     await tester.pump();
@@ -375,10 +479,10 @@ void main() {
   testWidgets('an action that fails while the diff is open is still reported, '
       'once', (tester) async {
     final app = await _open(tester);
-    app.adapter.onJson('GET', diffstatUrl(_repo, 42), {'values': <Object>[]});
+    app.adapter.onJson('GET', diffstatUrl(webAppFullName, 42), emptyPage);
     final approve = app.adapter.hold(
       'POST',
-      pullRequestActionUrl(_repo, 42, 'approve'),
+      pullRequestActionUrl(webAppFullName, 42, 'approve'),
     );
 
     await tester.tap(_approveButton);
@@ -406,7 +510,7 @@ void main() {
     final app = await _open(tester);
     final sending = app.adapter.hold(
       'POST',
-      pullRequestActionUrl(_repo, 42, 'comments'),
+      pullRequestActionUrl(webAppFullName, 42, 'comments'),
     );
 
     await tester.tap(find.byTooltip('Comment'));
@@ -435,18 +539,22 @@ void main() {
       final user = (participant as Map<String, dynamic>)['user'] as Map;
       if (user['uuid'] == testAccount.uuid) participant['role'] = 'PARTICIPANT';
     }
-
-    await _open(tester, detail: detail);
-
-    expect(find.text('Approved'), findsOneWidget);
+    final app = await _open(tester, detail: detail);
+    final approveUrl = pullRequestActionUrl(webAppFullName, 42, 'approve');
+    app.adapter.on('DELETE', approveUrl, (_) => FakeResponse.empty(204));
     expect(find.text('Test Reviewer'), findsOneWidget);
+
+    await tester.tap(find.text('Approved'));
+    await tester.pumpAndSettle();
+
+    expect(app.adapter.countOf('DELETE', approveUrl), 1);
   });
 
   testWidgets('remove approval sends a DELETE', (tester) async {
     final app = await _open(tester, detail: _detail(myState: 'approved'));
     app.adapter.on(
       'DELETE',
-      pullRequestActionUrl(_repo, 42, 'approve'),
+      pullRequestActionUrl(webAppFullName, 42, 'approve'),
       (_) => FakeResponse.empty(204),
     );
 
@@ -454,7 +562,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      app.adapter.countOf('DELETE', pullRequestActionUrl(_repo, 42, 'approve')),
+      app.adapter.countOf(
+        'DELETE',
+        pullRequestActionUrl(webAppFullName, 42, 'approve'),
+      ),
       1,
     );
   });
@@ -463,7 +574,7 @@ void main() {
       'remove it', (tester) async {
     final app = await _open(tester);
     final requestChangesUrl = pullRequestActionUrl(
-      _repo,
+      webAppFullName,
       42,
       'request-changes',
     );
@@ -471,7 +582,7 @@ void main() {
       ..onJson('POST', requestChangesUrl, <String, Object>{})
       ..onJson(
         'GET',
-        pullRequestUrl(_repo, 42),
+        pullRequestUrl(webAppFullName, 42),
         _detail(myState: 'changes_requested'),
       );
 
@@ -489,7 +600,7 @@ void main() {
       detail: _detail(myState: 'changes_requested'),
     );
     final requestChangesUrl = pullRequestActionUrl(
-      _repo,
+      webAppFullName,
       42,
       'request-changes',
     );
@@ -507,7 +618,7 @@ void main() {
     final app = await _open(tester);
     app.adapter.on(
       'POST',
-      pullRequestActionUrl(_repo, 42, 'approve'),
+      pullRequestActionUrl(webAppFullName, 42, 'approve'),
       (_) => FakeResponse.empty(403),
     );
 
@@ -525,7 +636,7 @@ void main() {
     final app = await _open(tester);
     app.adapter.on(
       'POST',
-      pullRequestActionUrl(_repo, 42, 'request-changes'),
+      pullRequestActionUrl(webAppFullName, 42, 'request-changes'),
       (_) => FakeResponse.json({
         'type': 'error',
         'error': {'message': 'You cannot request changes on your own PR.'},
@@ -545,34 +656,28 @@ void main() {
     tester,
   ) async {
     final app = await _open(tester);
-    final declineUrl = pullRequestActionUrl(_repo, 42, 'decline');
+    final declineUrl = pullRequestActionUrl(webAppFullName, 42, 'decline');
     app.adapter.onJson('POST', declineUrl, <String, Object>{});
 
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Decline'));
-    await tester.pumpAndSettle();
+    await _openDeclineDialog(tester);
     expect(find.text('Decline this pull request?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(app.adapter.countOf('POST', declineUrl), 0);
 
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Decline'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
-    await tester.pumpAndSettle();
+    await _decline(tester);
     expect(app.adapter.countOf('POST', declineUrl), 1);
   });
 
   group('lists behind the pull request follow the action without a reload', () {
     void serveInbox(FakeBitbucketAdapter adapter) {
       _servePullRequest(adapter, detail: _detail(myState: 'approved'));
-      serveReviewing(adapter, {_repo: fixture('pullrequests_reviewing')});
+      serveReviewing(adapter, {
+        webAppFullName: fixture('pullrequests_reviewing'),
+      });
       adapter
-        ..onJson('GET', statusesUrl(_repo, 42), {'values': <Object>[]})
-        ..onJson('GET', statusesUrl(_repo, 40), {'values': <Object>[]});
+        ..onJson('GET', statusesUrl(webAppFullName, 42), emptyPage)
+        ..onJson('GET', statusesUrl(webAppFullName, 40), emptyPage);
     }
 
     Future<AppHarness> openFromInbox(WidgetTester tester) async {
@@ -587,8 +692,10 @@ void main() {
       return app;
     }
 
-    int reviewingRequests(AppHarness app) =>
-        app.adapter.countOf('GET', reviewingUrl(_repo, testAccount.uuid));
+    int reviewingRequests(AppHarness app) => app.adapter.countOf(
+      'GET',
+      reviewingUrl(webAppFullName, testAccount.uuid),
+    );
 
     testWidgets('removing the approval clears it on the Inbox row', (
       tester,
@@ -597,10 +704,10 @@ void main() {
       app.adapter
         ..on(
           'DELETE',
-          pullRequestActionUrl(_repo, 42, 'approve'),
+          pullRequestActionUrl(webAppFullName, 42, 'approve'),
           (_) => FakeResponse.empty(204),
         )
-        ..onJson('GET', pullRequestUrl(_repo, 42), _detail());
+        ..onJson('GET', pullRequestUrl(webAppFullName, 42), _detail());
 
       await tester.tap(find.text('Approved'));
       await tester.pumpAndSettle();
@@ -632,17 +739,17 @@ void main() {
       app.adapter
         ..on(
           'DELETE',
-          pullRequestActionUrl(_repo, 42, 'approve'),
+          pullRequestActionUrl(webAppFullName, 42, 'approve'),
           (_) => FakeResponse.empty(204),
         )
-        ..onJson('GET', pullRequestUrl(_repo, 42), _detail());
+        ..onJson('GET', pullRequestUrl(webAppFullName, 42), _detail());
 
       await tester.tap(find.text('Approved'));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await pumpFor(tester);
       expect(_approvedByMe, findsNothing);
-      slowRepository.complete(FakeResponse.json({'values': <Object>[]}));
+      slowRepository.complete(FakeResponse.json(emptyPage));
       await tester.pumpAndSettle();
 
       expect(_approvedByMe, findsNothing);
@@ -653,17 +760,16 @@ void main() {
       app.adapter
         ..onJson(
           'POST',
-          pullRequestActionUrl(_repo, 42, 'decline'),
+          pullRequestActionUrl(webAppFullName, 42, 'decline'),
           <String, Object>{},
         )
-        ..onJson('GET', pullRequestUrl(_repo, 42), _detail(state: 'DECLINED'));
+        ..onJson(
+          'GET',
+          pullRequestUrl(webAppFullName, 42),
+          _detail(state: 'DECLINED'),
+        );
 
-      await tester.tap(find.byTooltip('More actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Decline'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
-      await tester.pumpAndSettle();
+      await _decline(tester);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -682,29 +788,28 @@ void main() {
           _servePullRequest(adapter);
           adapter.onJson(
             'GET',
-            openPullRequestsUrl(_repo),
+            openPullRequestsUrl(webAppFullName),
             fixture('pullrequests_open'),
           );
         },
       );
-      await app.go(const RepoRoute(_webApp).location);
+      await app.go(const RepoRoute(webApp).location);
       await tester.tap(find.text('Add retry button to the error view'));
       await tester.pumpAndSettle();
       app.adapter
         ..onJson(
           'POST',
-          pullRequestActionUrl(_repo, 42, 'decline'),
+          pullRequestActionUrl(webAppFullName, 42, 'decline'),
           <String, Object>{},
         )
-        ..onJson('GET', pullRequestUrl(_repo, 42), _detail(state: 'DECLINED'))
-        ..onJson('GET', openPullRequestsUrl(_repo), {'values': <Object>[]});
+        ..onJson(
+          'GET',
+          pullRequestUrl(webAppFullName, 42),
+          _detail(state: 'DECLINED'),
+        )
+        ..onJson('GET', openPullRequestsUrl(webAppFullName), emptyPage);
 
-      await tester.tap(find.byTooltip('More actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Decline'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
-      await tester.pumpAndSettle();
+      await _decline(tester);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -715,19 +820,11 @@ void main() {
   testWidgets('merge offers only what the branch allows, preselects its '
       'default and sends the choice', (tester) async {
     final app = await _open(tester);
-    final mergeUrl = pullRequestActionUrl(_repo, 42, 'merge');
-    app.adapter
-      ..onJson('GET', branchUrl(_repo, 'main'), {
-        'merge_strategies': ['merge_commit', 'squash'],
-        'default_merge_strategy': 'squash',
-      })
-      ..onJson('POST', mergeUrl, <String, Object>{});
-    expect(app.adapter.countOf('GET', branchUrl(_repo, 'main')), 0);
+    final mergeUrl = pullRequestActionUrl(webAppFullName, 42, 'merge');
+    app.adapter.onJson('POST', mergeUrl, <String, Object>{});
+    expect(app.adapter.countOf('GET', branchUrl(webAppFullName, 'main')), 0);
 
-    await tester.tap(find.byTooltip('More actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Merge'));
-    await tester.pumpAndSettle();
+    await _openMergeDialog(tester, app);
 
     expect(find.text('Build passed \u00b7 1 approval'), findsOneWidget);
     expect(find.text('Merge commit'), findsOneWidget);
@@ -746,9 +843,26 @@ void main() {
     });
   });
 
+  testWidgets('merge is not offered when the branch allows no strategy', (
+    tester,
+  ) async {
+    final app = await _open(tester);
+
+    await _openMergeDialog(tester, app, strategies: const []);
+
+    expect(find.text('This branch allows no merge strategy.'), findsOneWidget);
+    expect(find.byType(RadioListTile<MergeStrategy>), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Merge'))
+          .onPressed,
+      isNull,
+    );
+  });
+
   testWidgets('merge sends nothing when cancelled', (tester) async {
     final app = await _open(tester);
-    final mergeUrl = pullRequestActionUrl(_repo, 42, 'merge');
+    final mergeUrl = pullRequestActionUrl(webAppFullName, 42, 'merge');
     app.adapter.onJson('POST', mergeUrl, <String, Object>{});
     await _openMergeDialog(tester, app);
     expect(find.text('Merge pull request'), findsOneWidget);
@@ -765,7 +879,7 @@ void main() {
     final app = await _open(tester);
     app.adapter.on(
       'POST',
-      pullRequestActionUrl(_repo, 42, 'merge'),
+      pullRequestActionUrl(webAppFullName, 42, 'merge'),
       (_) => FakeResponse.json({
         'type': 'error',
         'error': {'message': 'This pull request has conflicts.'},
@@ -778,7 +892,7 @@ void main() {
 
     expect(find.text('This pull request has conflicts.'), findsOneWidget);
     expect(find.text('Open'), findsOneWidget);
-    expect(app.adapter.countOf('GET', pullRequestUrl(_repo, 42)), 1);
+    expect(app.adapter.countOf('GET', pullRequestUrl(webAppFullName, 42)), 1);
   });
 
   testWidgets('a merged pull request has no actions', (tester) async {
@@ -796,13 +910,13 @@ void main() {
         serveSampleAccount(adapter);
         adapter.on(
           'GET',
-          pullRequestUrl(_repo, 99),
+          pullRequestUrl(webAppFullName, 99),
           (_) => FakeResponse.empty(404),
         );
       },
     );
 
-    await app.go(const PullRequestRoute(_webApp, 99).location);
+    await app.go(const PullRequestRoute(webApp, 99).location);
 
     expect(find.text('Not found. It may have been deleted.'), findsOneWidget);
   });
@@ -817,13 +931,13 @@ void main() {
         serveSampleAccount(adapter);
         adapter.on(
           'GET',
-          pullRequestUrl(_repo, 42),
+          pullRequestUrl(webAppFullName, 42),
           (request) => throw FakeBitbucketAdapter.networkError(request),
         );
       },
     );
 
-    await app.go(const PullRequestRoute(_webApp, 42).location);
+    await app.go(const PullRequestRoute(webApp, 42).location);
 
     expect(
       find.text('No connection to Bitbucket. Check your network.'),

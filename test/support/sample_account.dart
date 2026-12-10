@@ -1,10 +1,17 @@
+import 'package:bitpocket/core/domain/repository_ref.dart';
+
 import 'app_harness.dart';
 import 'bitbucket_routes.dart';
 import 'fake_bitbucket_adapter.dart';
 import 'fixtures.dart';
 
-const sampleRepositories = [
-  'acme/web-app',
+const Map<String, Object> emptyPage = {'values': <Object>[]};
+
+const webAppFullName = 'acme/web-app';
+const webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
+
+const List<String> sampleRepositories = [
+  webAppFullName,
   'acme/api',
   'acme/docs',
   'globex/mobile',
@@ -28,7 +35,7 @@ void serveReviewing(
     adapter.onJson(
       'GET',
       reviewingUrl(repository, testAccount.uuid),
-      payloads[repository] ?? {'values': <Object>[]},
+      payloads[repository] ?? emptyPage,
     );
   }
 }

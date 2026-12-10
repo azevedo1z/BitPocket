@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/features/pull_requests/presentation/diff_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,28 +11,33 @@ import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/sample_account.dart';
 
-const _repo = 'acme/web-app';
-const _webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
-
 void _serve(FakeBitbucketAdapter adapter) {
   serveSampleAccount(adapter);
   final detail = fixture('pullrequest_detail');
   adapter
-    ..onJson('GET', pullRequestUrl(_repo, 42), detail)
-    ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
-    ..onJson('GET', commentsUrl(_repo, 42), fixture('pullrequest_comments'))
+    ..onJson('GET', pullRequestUrl(webAppFullName, 42), detail)
+    ..onJson('GET', activityUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', buildChecksUrl(webAppFullName, 42), emptyPage)
+    ..onJson(
+      'GET',
+      diffstatUrl(webAppFullName, 42),
+      fixture('pullrequest_diffstat'),
+    )
+    ..onJson(
+      'GET',
+      commentsUrl(webAppFullName, 42),
+      fixture('pullrequest_comments'),
+    )
     ..on(
       'GET',
-      fileDiffUrl(_repo, 42, 'lib/app.dart'),
+      fileDiffUrl(webAppFullName, 42, 'lib/app.dart'),
       (_) => FakeResponse.text(
         File('test/fixtures/app_dart.diff').readAsStringSync(),
       ),
     )
     ..on(
       'GET',
-      fileDiffUrl(_repo, 42, 'assets/logo.png'),
+      fileDiffUrl(webAppFullName, 42, 'assets/logo.png'),
       (_) => FakeResponse.text(
         'diff --git a/assets/logo.png b/assets/logo.png\n'
         'Binary files /dev/null and b/assets/logo.png differ\n',
@@ -52,7 +56,7 @@ Future<AppHarness> _openDiff(
     storedSession: testSession,
     serve: serve,
   );
-  await app.go(const PullRequestRoute(_webApp, 42).location);
+  await app.go(const PullRequestRoute(webApp, 42).location);
   await tester.tap(find.byTooltip('View changes'));
   await tester.pumpAndSettle();
   return app;
@@ -106,7 +110,7 @@ void main() {
         _serve(adapter);
         adapter.on(
           'GET',
-          commentsUrl(_repo, 42),
+          commentsUrl(webAppFullName, 42),
           (_) => FakeResponse.empty(503),
         );
       },
@@ -136,7 +140,7 @@ void main() {
         _serve(adapter);
         adapter.on(
           'GET',
-          fileDiffUrl(_repo, 42, 'lib/app.dart'),
+          fileDiffUrl(webAppFullName, 42, 'lib/app.dart'),
           (_) => FakeResponse.text(longDiff),
         );
       },
@@ -162,7 +166,7 @@ void main() {
         _serve(adapter);
         adapter.on(
           'GET',
-          fileDiffUrl(_repo, 42, 'lib/new_name.dart'),
+          fileDiffUrl(webAppFullName, 42, 'lib/new_name.dart'),
           (_) => FakeResponse.text('@@ -1 +1 @@\n-old\n+renamed'),
         );
       },
@@ -193,17 +197,17 @@ void main() {
         adapter
           ..on(
             'GET',
-            fileDiffUrl(_repo, 42, 'lib/app.dart'),
+            fileDiffUrl(webAppFullName, 42, 'lib/app.dart'),
             (_) => FakeResponse.text(longDiff('first')),
           )
           ..on(
             'GET',
-            fileDiffUrl(_repo, 42, 'assets/logo.png'),
+            fileDiffUrl(webAppFullName, 42, 'assets/logo.png'),
             (_) => FakeResponse.text(longDiff('second')),
           )
           ..on(
             'GET',
-            fileDiffUrl(_repo, 42, 'lib/new_name.dart'),
+            fileDiffUrl(webAppFullName, 42, 'lib/new_name.dart'),
             (_) => FakeResponse.text(longDiff('third')),
           );
       },
@@ -227,20 +231,64 @@ void main() {
     expect(find.text('second 1', findRichText: true), findsNothing);
   });
 
-  testWidgets('an indented line keeps its indentation when it wraps', (
-    tester,
-  ) async {
-    await _openDiff(tester);
-    await _expand(tester, 'lib/app.dart');
+  group('indentation', () {
+    const flush = 'void main() {';
+    final long = [for (var word = 1; word <= 40; word++) 'word$word'].join(' ');
 
-    final flush = tester.getTopLeft(
-      find.text("import 'c.dart';", findRichText: true),
-    );
-    final indented = tester.getTopLeft(
-      find.text('final x = 2;', findRichText: true),
+    Future<void> openLines(WidgetTester tester, List<String> lines) async {
+      await _openDiff(
+        tester,
+        serve: (adapter) {
+          _serve(adapter);
+          adapter.on(
+            'GET',
+            fileDiffUrl(webAppFullName, 42, 'lib/app.dart'),
+            (_) => FakeResponse.text(
+              [
+                '@@ -0,0 +1,${lines.length} @@',
+                for (final line in lines) '+$line',
+              ].join('\n'),
+            ),
+          );
+        },
+      );
+      await _expand(tester, 'lib/app.dart');
+    }
+
+    Rect codeOf(WidgetTester tester, String text) =>
+        tester.getRect(find.text(text, findRichText: true));
+
+    for (final (name, indent) in [('spaces', '    '), ('a tab', '\t')]) {
+      testWidgets('a long line indented with $name wraps under its own '
+          'indentation', (tester) async {
+        await openLines(tester, [flush, '$indent$long']);
+
+        final unindented = codeOf(tester, flush);
+        final wrapped = codeOf(tester, long);
+
+        expect(wrapped.height, greaterThan(unindented.height));
+        expect(wrapped.left, greaterThan(unindented.left));
+      });
+    }
+
+    testWidgets('a tab indents as far as four spaces', (tester) async {
+      await openLines(tester, [flush, '    spaces();', '\ttab();']);
+
+      expect(codeOf(tester, 'tab();').left, codeOf(tester, 'spaces();').left);
+    });
+  });
+
+  testWidgets('says when the pull request changed no files', (tester) async {
+    await _openDiff(
+      tester,
+      serve: (adapter) {
+        _serve(adapter);
+        adapter.onJson('GET', diffstatUrl(webAppFullName, 42), emptyPage);
+      },
     );
 
-    expect(indented.dx, greaterThan(flush.dx));
+    expect(find.text('No changed files.'), findsOneWidget);
+    expect(find.byTooltip('Next file'), findsNothing);
   });
 
   testWidgets('a file above the threshold is not fetched and says so', (
@@ -273,7 +321,7 @@ void main() {
       serve: (adapter) {
         _serve(adapter);
         adapter
-          ..onJson('GET', diffstatUrl(_repo, 42), {
+          ..onJson('GET', diffstatUrl(webAppFullName, 42), {
             'values': [
               {
                 'status': 'removed',
@@ -286,7 +334,7 @@ void main() {
           })
           ..on(
             'GET',
-            fileDiffUrl(_repo, 42, 'lib/gone.dart'),
+            fileDiffUrl(webAppFullName, 42, 'lib/gone.dart'),
             (_) => FakeResponse.text(
               'diff --git a/lib/gone.dart b/lib/gone.dart\n'
               'deleted file mode 100644\n'

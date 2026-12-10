@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bitpocket/core/domain/repository_ref.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff.dart';
@@ -14,21 +13,35 @@ import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/sample_account.dart';
 
-const _repo = 'acme/web-app';
-const _webApp = RepositoryRef(workspace: 'acme', slug: 'web-app');
-final String _commentsPost = pullRequestActionUrl(_repo, 42, 'comments');
+final String _commentsPost = pullRequestActionUrl(
+  webAppFullName,
+  42,
+  'comments',
+);
 
 void _serve(FakeBitbucketAdapter adapter) {
   serveSampleAccount(adapter);
   adapter
-    ..onJson('GET', pullRequestUrl(_repo, 42), fixture('pullrequest_detail'))
-    ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', commentsUrl(_repo, 42), fixture('pullrequest_comments'))
-    ..onJson('GET', diffstatUrl(_repo, 42), fixture('pullrequest_diffstat'))
+    ..onJson(
+      'GET',
+      pullRequestUrl(webAppFullName, 42),
+      fixture('pullrequest_detail'),
+    )
+    ..onJson('GET', activityUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', buildChecksUrl(webAppFullName, 42), emptyPage)
+    ..onJson(
+      'GET',
+      commentsUrl(webAppFullName, 42),
+      fixture('pullrequest_comments'),
+    )
+    ..onJson(
+      'GET',
+      diffstatUrl(webAppFullName, 42),
+      fixture('pullrequest_diffstat'),
+    )
     ..on(
       'GET',
-      fileDiffUrl(_repo, 42, 'lib/app.dart'),
+      fileDiffUrl(webAppFullName, 42, 'lib/app.dart'),
       (_) => FakeResponse.text(
         File('test/fixtures/app_dart.diff').readAsStringSync(),
       ),
@@ -56,7 +69,7 @@ Future<AppHarness> _openPullRequest(WidgetTester tester) async {
     storedSession: testSession,
     serve: _serve,
   );
-  await app.go(const PullRequestRoute(_webApp, 42).location);
+  await app.go(const PullRequestRoute(webApp, 42).location);
   return app;
 }
 
@@ -216,7 +229,7 @@ void main() {
     expect(_sentBody(app.adapter, 'POST', _commentsPost), {
       'content': {'raw': 'Ship it.'},
     });
-    expect(app.adapter.countOf('GET', commentsUrl(_repo, 42)), 2);
+    expect(app.adapter.countOf('GET', commentsUrl(webAppFullName, 42)), 2);
   });
 
   testWidgets('a comment that fails to send is reported and the comments '
@@ -232,7 +245,7 @@ void main() {
       find.text('Bitbucket had a problem answering. Try again.'),
       findsOneWidget,
     );
-    expect(app.adapter.countOf('GET', commentsUrl(_repo, 42)), 1);
+    expect(app.adapter.countOf('GET', commentsUrl(webAppFullName, 42)), 1);
   });
 
   testWidgets('a reply to a pull request comment names its parent', (
@@ -290,7 +303,11 @@ void main() {
 
   testWidgets('an inline thread can be answered and resolved', (tester) async {
     final app = await _openFile(tester);
-    final resolveUrl = pullRequestActionUrl(_repo, 42, 'comments/101/resolve');
+    final resolveUrl = pullRequestActionUrl(
+      webAppFullName,
+      42,
+      'comments/101/resolve',
+    );
     app.adapter.onJson('POST', resolveUrl, <String, Object>{});
     final thread = find.ancestor(
       of: find.text('Why import d.dart here?'),
@@ -324,16 +341,16 @@ void main() {
         ((comments['values'] as List).first as Map)['resolution'] = {
           'type': 'comment_resolution',
         };
-        adapter.onJson('GET', commentsUrl(_repo, 42), comments);
+        adapter.onJson('GET', commentsUrl(webAppFullName, 42), comments);
       },
     );
     final unresolveUrl = pullRequestActionUrl(
-      _repo,
+      webAppFullName,
       42,
       'comments/101/resolve',
     );
     app.adapter.on('DELETE', unresolveUrl, (_) => FakeResponse.empty(204));
-    await app.go(const PullRequestDiffRoute(_webApp, 42).location);
+    await app.go(const PullRequestDiffRoute(webApp, 42).location);
     await tester.tap(find.text('lib/app.dart'));
     await tester.pumpAndSettle();
 

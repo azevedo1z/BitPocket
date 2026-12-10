@@ -32,6 +32,17 @@ void main() {
     expect(find.byType(Image), findsNothing);
   });
 
+  testWidgets('a screen reader does not read the initials', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(home: Avatar(name: 'Ana Author')),
+    );
+
+    expect(find.text('AA'), findsOneWidget);
+    expect(find.bySemanticsLabel('AA'), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('a picture that cannot be fetched falls back to the initials', (
     tester,
   ) async {

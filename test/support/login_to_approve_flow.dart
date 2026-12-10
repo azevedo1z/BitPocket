@@ -7,28 +7,24 @@ import 'bitbucket_routes.dart';
 import 'fake_bitbucket_adapter.dart';
 import 'fixtures.dart';
 import 'sample_account.dart';
-
-const _repo = 'acme/web-app';
+import 'session_steps.dart';
 
 void _serveAccountWithOnePullRequest(FakeBitbucketAdapter adapter) {
   serveSampleRepositories(adapter);
-  serveReviewing(adapter, {_repo: fixture('pullrequests_reviewing')});
+  serveReviewing(adapter, {webAppFullName: fixture('pullrequests_reviewing')});
+  serveSignedInUser(adapter);
   adapter
-    ..on(
+    ..onJson('GET', buildChecksUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', statusesUrl(webAppFullName, 40), emptyPage)
+    ..onJson(
       'GET',
-      'user',
-      (_) => FakeResponse.json(
-        fixture('user'),
-        headers: {'x-oauth-scopes': allScopesHeader},
-      ),
+      pullRequestUrl(webAppFullName, 42),
+      fixture('pullrequest_detail'),
     )
-    ..onJson('GET', buildChecksUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', statusesUrl(_repo, 40), {'values': <Object>[]})
-    ..onJson('GET', pullRequestUrl(_repo, 42), fixture('pullrequest_detail'))
-    ..onJson('GET', activityUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', commentsUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('GET', diffstatUrl(_repo, 42), {'values': <Object>[]})
-    ..onJson('POST', pullRequestActionUrl(_repo, 42, 'approve'), {
+    ..onJson('GET', activityUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', commentsUrl(webAppFullName, 42), emptyPage)
+    ..onJson('GET', diffstatUrl(webAppFullName, 42), emptyPage)
+    ..onJson('POST', pullRequestActionUrl(webAppFullName, 42, 'approve'), {
       'approved': true,
     });
 }
@@ -39,12 +35,7 @@ Future<void> loginToApprove(WidgetTester tester) async {
     serve: _serveAccountWithOnePullRequest,
   );
 
-  await tester.enterText(find.byType(TextField).at(0), 'reviewer@example.com');
-  await tester.enterText(find.byType(TextField).at(1), 'test-token-not-real');
-  await tester.pump();
-  await tester.ensureVisible(find.widgetWithText(FilledButton, 'Sign in'));
-  await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-  await tester.pumpAndSettle();
+  await signIn(tester);
 
   await tester.tap(find.text('Add retry button to the error view'));
   await tester.pumpAndSettle();
@@ -54,7 +45,10 @@ Future<void> loginToApprove(WidgetTester tester) async {
   await tester.pumpAndSettle();
 
   expect(
-    app.adapter.countOf('POST', pullRequestActionUrl(_repo, 42, 'approve')),
+    app.adapter.countOf(
+      'POST',
+      pullRequestActionUrl(webAppFullName, 42, 'approve'),
+    ),
     1,
   );
 }

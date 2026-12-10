@@ -46,13 +46,16 @@ void main() {
       });
     }
 
-    testWidgets('is hidden from screen readers', (tester) async {
-      final semantics = tester.ensureSemantics();
+    testWidgets('is excluded from what a screen reader visits', (tester) async {
       await pump(tester, const PixelArt(PixelArtwork.bucket));
 
-      expect(find.byType(PixelArt), findsOneWidget);
-      expect(tester.getSemantics(find.byType(PixelArt)).label, isEmpty);
-      semantics.dispose();
+      expect(
+        find.descendant(
+          of: find.byType(PixelArt),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsOneWidget,
+      );
     });
   });
 

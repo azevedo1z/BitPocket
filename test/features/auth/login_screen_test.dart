@@ -6,24 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_bitbucket_adapter.dart';
-import '../../support/fixtures.dart';
-
-Finder get _emailField => find.byType(TextField).at(0);
-Finder get _tokenField => find.byType(TextField).at(1);
-Finder get _signInButton => find.widgetWithText(FilledButton, 'Sign in');
-
-Future<void> _fillIn(WidgetTester tester) async {
-  await tester.enterText(_emailField, 'reviewer@example.com');
-  await tester.enterText(_tokenField, 'test-token-not-real');
-  await tester.pump();
-}
-
-Future<void> _signIn(WidgetTester tester) async {
-  await _fillIn(tester);
-  await tester.ensureVisible(_signInButton);
-  await tester.tap(_signInButton);
-  await tester.pumpAndSettle();
-}
+import '../../support/http_harness.dart';
+import '../../support/session_steps.dart';
 
 void main() {
   testWidgets('opens on the login screen when signed out', (tester) async {
@@ -37,16 +21,16 @@ void main() {
     tester,
   ) async {
     await AppHarness.pump(tester);
-    FilledButton button() => tester.widget<FilledButton>(_signInButton);
+    FilledButton button() => tester.widget<FilledButton>(signInButton);
 
     expect(button().onPressed, isNull);
-    await tester.enterText(_emailField, 'reviewer@example.com');
+    await tester.enterText(emailField, testCredentials.email);
     await tester.pump();
     expect(button().onPressed, isNull);
-    await tester.enterText(_tokenField, '   ');
+    await tester.enterText(tokenField, '   ');
     await tester.pump();
     expect(button().onPressed, isNull);
-    await tester.enterText(_tokenField, 'token');
+    await tester.enterText(tokenField, 'token');
     await tester.pump();
     expect(button().onPressed, isNotNull);
   });
@@ -95,7 +79,7 @@ void main() {
 
   testWidgets('the token is hidden until asked to show', (tester) async {
     await AppHarness.pump(tester);
-    bool hidden() => tester.widget<TextField>(_tokenField).obscureText;
+    bool hidden() => tester.widget<TextField>(tokenField).obscureText;
 
     expect(hidden(), isTrue);
     await tester.tap(find.byTooltip('Show token'));
@@ -120,16 +104,9 @@ void main() {
     tester,
   ) async {
     final app = await AppHarness.pump(tester);
-    app.adapter.on(
-      'GET',
-      'user',
-      (_) => FakeResponse.json(
-        fixture('user'),
-        headers: {'x-oauth-scopes': allScopesHeader},
-      ),
-    );
+    serveSignedInUser(app.adapter);
 
-    await _signIn(tester);
+    await signIn(tester);
 
     expect(app.location, InboxRoute.path);
     expect(app.adapter.countOf('GET', 'user'), 1);
@@ -141,7 +118,7 @@ void main() {
     final app = await AppHarness.pump(tester);
     app.adapter.on('GET', 'user', (_) => FakeResponse.empty(401));
 
-    await _signIn(tester);
+    await signIn(tester);
 
     expect(find.text('Wrong email or API token.'), findsOneWidget);
     expect(await app.storedSession(), isNull);
@@ -151,21 +128,12 @@ void main() {
     tester,
   ) async {
     final app = await AppHarness.pump(tester);
-    app.adapter.on(
-      'GET',
-      'user',
-      (_) => FakeResponse.json(
-        fixture('user'),
-        headers: {
-          'x-oauth-scopes': allScopesHeader.replaceAll(
-            ', read:pipeline:bitbucket',
-            '',
-          ),
-        },
-      ),
+    serveSignedInUser(
+      app.adapter,
+      scopes: allScopesHeader.replaceAll(', read:pipeline:bitbucket', ''),
     );
 
-    await _signIn(tester);
+    await signIn(tester);
 
     expect(
       find.text('The token is missing these scopes: read:pipeline:bitbucket'),
@@ -192,7 +160,7 @@ void main() {
       }, status: 403),
     );
 
-    await _signIn(tester);
+    await signIn(tester);
 
     expect(
       find.text('The token is missing these scopes: read:user:bitbucket'),
@@ -209,7 +177,7 @@ void main() {
       (request) => throw FakeBitbucketAdapter.networkError(request),
     );
 
-    await _signIn(tester);
+    await signIn(tester);
 
     expect(
       find.text('No connection to Bitbucket. Check your network.'),
@@ -222,11 +190,11 @@ void main() {
   ) async {
     final app = await AppHarness.pump(tester);
     final response = app.adapter.hold('GET', 'user');
-    await _fillIn(tester);
+    await fillInCredentials(tester);
 
-    await tester.ensureVisible(_signInButton);
+    await tester.ensureVisible(signInButton);
 
-    await tester.tap(_signInButton);
+    await tester.tap(signInButton);
     await tester.pump();
     await tester.ensureVisible(find.byType(FilledButton));
     await tester.tap(find.byType(FilledButton));
