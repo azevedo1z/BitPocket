@@ -154,6 +154,95 @@ void main() {
     );
   });
 
+  testWidgets('expand all opens every file at once, and collapse all closes '
+      'them', (tester) async {
+    final app = await _openDiff(
+      tester,
+      serve: (adapter) {
+        _serve(adapter);
+        adapter.on(
+          'GET',
+          fileDiffUrl(_repo, 42, 'lib/new_name.dart'),
+          (_) => FakeResponse.text('@@ -1 +1 @@\n-old\n+renamed'),
+        );
+      },
+    );
+
+    await tester.tap(find.byTooltip('Expand all'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("import 'c.dart';", findRichText: true), findsOneWidget);
+    expect(app.adapter.requests.where((r) => _isFileDiff(r.uri)), hasLength(3));
+
+    await tester.tap(find.byTooltip('Collapse all'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("import 'c.dart';", findRichText: true), findsNothing);
+    expect(find.byTooltip('Expand all'), findsOneWidget);
+  });
+
+  testWidgets('next file brings the following file to the top', (tester) async {
+    String longDiff(String word) => [
+      '@@ -0,0 +1,300 @@',
+      for (var line = 1; line <= 300; line++) '+$word $line',
+    ].join('\n');
+    await _openDiff(
+      tester,
+      serve: (adapter) {
+        _serve(adapter);
+        adapter
+          ..on(
+            'GET',
+            fileDiffUrl(_repo, 42, 'lib/app.dart'),
+            (_) => FakeResponse.text(longDiff('first')),
+          )
+          ..on(
+            'GET',
+            fileDiffUrl(_repo, 42, 'assets/logo.png'),
+            (_) => FakeResponse.text(longDiff('second')),
+          )
+          ..on(
+            'GET',
+            fileDiffUrl(_repo, 42, 'lib/new_name.dart'),
+            (_) => FakeResponse.text(longDiff('third')),
+          );
+      },
+    );
+    await tester.tap(find.byTooltip('Expand all'));
+    await tester.pumpAndSettle();
+    final list = find.byType(CustomScrollView);
+    double topOf(String path) =>
+        tester.getTopLeft(find.widgetWithText(ListTile, path)).dy;
+
+    await tester.tap(find.byTooltip('Next file'));
+    await tester.pumpAndSettle();
+
+    expect(topOf('assets/logo.png'), tester.getTopLeft(list).dy);
+    expect(find.text('second 1', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Next file'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('third 1', findRichText: true), findsOneWidget);
+    expect(find.text('second 1', findRichText: true), findsNothing);
+  });
+
+  testWidgets('an indented line keeps its indentation when it wraps', (
+    tester,
+  ) async {
+    await _openDiff(tester);
+    await _expand(tester, 'lib/app.dart');
+
+    final flush = tester.getTopLeft(
+      find.text("import 'c.dart';", findRichText: true),
+    );
+    final indented = tester.getTopLeft(
+      find.text('final x = 2;', findRichText: true),
+    );
+
+    expect(indented.dx, greaterThan(flush.dx));
+  });
+
   testWidgets('a file above the threshold is not fetched and says so', (
     tester,
   ) async {

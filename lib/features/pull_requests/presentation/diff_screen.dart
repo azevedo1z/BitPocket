@@ -5,6 +5,7 @@ import 'package:bitpocket/core/l10n/failure_message.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_fonts.dart';
+import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
@@ -16,6 +17,8 @@ import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/presentation/code_highlighter.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_composer.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +37,43 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
     reply: _reply,
     toggleResolved: _toggleResolved,
   );
+
+  final _scroll = ScrollController();
+  final ValueNotifier<bool> _allExpanded = ValueNotifier(false);
+  final _sections = <String, GlobalKey>{};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _allExpanded.dispose();
+    super.dispose();
+  }
+
+  GlobalKey _sectionKey(String path) =>
+      _sections.putIfAbsent(path, GlobalKey.new);
+
+  double? _startOf(DiffFile file) {
+    final sliver = _sections[file.path]?.currentContext?.findRenderObject();
+    return sliver is RenderSliver
+        ? sliver.constraints.precedingScrollExtent
+        : null;
+  }
+
+  void _nextFile(List<DiffFile> files) {
+    const tolerance = 1.0;
+    final from = _scroll.offset + tolerance;
+    for (final file in files) {
+      final start = _startOf(file);
+      if (start == null || start <= from) continue;
+      _scroll.jumpTo(start.clamp(0, _scroll.position.maxScrollExtent));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final settled = _startOf(file);
+        if (!mounted || settled == null) return;
+        _scroll.jumpTo(settled.clamp(0, _scroll.position.maxScrollExtent));
+      });
+      return;
+    }
+  }
 
   PullRequestKey get _key => (widget.route.repository, widget.route.id);
 
@@ -81,13 +121,38 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
     ref.listen(commentActionsProvider(_key), showFailuresOf(context));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.diffTitle(widget.route.id))),
+      appBar: AppBar(
+        title: Text(l10n.diffTitle(widget.route.id)),
+        actions: [
+          ValueListenableBuilder(
+            valueListenable: _allExpanded,
+            builder: (context, expanded, _) => IconButton(
+              tooltip: expanded ? l10n.diffCollapseAll : l10n.diffExpandAll,
+              icon: Icon(
+                expanded
+                    ? Icons.unfold_less_rounded
+                    : Icons.unfold_more_rounded,
+              ),
+              onPressed: () => _allExpanded.value = !expanded,
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: switch (files.value) {
+        final loaded? when loaded.length > 1 => FloatingActionButton.small(
+          tooltip: l10n.diffNextFile,
+          onPressed: () => _nextFile(loaded),
+          child: const Icon(Icons.arrow_downward_rounded),
+        ),
+        _ => null,
+      },
       body: AsyncValueView(
         value: files,
         onRetry: () => ref.invalidate(diffstatProvider(_source)),
         isEmpty: (loaded) => loaded.isEmpty,
         empty: EmptyView(message: l10n.diffEmpty),
         data: (loaded) => CustomScrollView(
+          controller: _scroll,
           slivers: [
             if (commentsFailed)
               SliverToBoxAdapter(
@@ -102,10 +167,11 @@ class _DiffScreenState extends ConsumerState<DiffScreen> {
               ),
             for (final file in loaded)
               DiffFileSection(
-                key: ValueKey(file.path),
+                key: _sectionKey(file.path),
                 source: _source,
                 file: file,
                 actions: _actions,
+                allExpanded: _allExpanded,
               ),
             SliverPadding(
               padding: EdgeInsets.only(
@@ -136,12 +202,14 @@ class DiffFileSection extends ConsumerStatefulWidget {
     required this.source,
     required this.file,
     this.actions,
+    this.allExpanded,
     super.key,
   });
 
   final DiffSource source;
   final DiffFile file;
   final DiffActions? actions;
+  final ValueListenable<bool>? allExpanded;
 
   @override
   ConsumerState<DiffFileSection> createState() => DiffFileSectionState();
@@ -154,12 +222,31 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
 
   DiffFile get _file => widget.file;
 
-  void _toggle() => setState(() {
-    _expanded = !_expanded;
-    if (_expanded) return;
-    _rows = null;
-    _highlights.clear();
-  });
+  @override
+  void initState() {
+    super.initState();
+    widget.allExpanded?.addListener(_followAll);
+  }
+
+  @override
+  void dispose() {
+    widget.allExpanded?.removeListener(_followAll);
+    super.dispose();
+  }
+
+  void _followAll() => _expand(expanded: widget.allExpanded!.value);
+
+  void _toggle() => _expand(expanded: !_expanded);
+
+  void _expand({required bool expanded}) {
+    if (expanded == _expanded) return;
+    setState(() {
+      _expanded = expanded;
+      if (expanded) return;
+      _rows = null;
+      _highlights.clear();
+    });
+  }
 
   @override
   Widget build(BuildContext context) => SliverMainAxisGroup(
@@ -234,7 +321,7 @@ class DiffFileSectionState extends ConsumerState<DiffFileSection> {
           code: _highlights.of(
             line,
             () => highlighter.line(
-              line.text,
+              line.text.trimLeft(),
               language,
               base: look.code,
               brightness: look.brightness,
@@ -337,6 +424,8 @@ final class _DiffLook {
     required this.code,
     required this.lineNumber,
     required this.lineNumberWidth,
+    required this.characterWidth,
+    required this.strut,
     required this.brightness,
     required this.added,
     required this.removed,
@@ -358,14 +447,18 @@ final class _DiffLook {
       maxLines: 1,
     )..layout();
     final lineNumberWidth = widest.width + _lineNumberGap;
+    final characterWidth = widest.width / lineNumberDigits;
     widest.dispose();
+    final status = StatusColors.of(context);
     return _DiffLook._(
       code: code,
       lineNumber: code.copyWith(color: colors.onSurfaceVariant),
       lineNumberWidth: lineNumberWidth,
+      characterWidth: characterWidth,
+      strut: StrutStyle.fromTextStyle(code, forceStrutHeight: true),
       brightness: theme.brightness,
-      added: _addedGreen.withValues(alpha: _tintAlpha),
-      removed: colors.error.withValues(alpha: _tintAlpha),
+      added: status.success.withValues(alpha: _tintAlpha),
+      removed: status.failure.withValues(alpha: _tintAlpha),
       context: colors.surface,
       hunkBackground: colors.secondaryContainer,
       hunkText: colors.onSecondaryContainer,
@@ -377,11 +470,14 @@ final class _DiffLook {
   static const edgeGap = 4.0;
 
   static const _tintAlpha = 0.18;
-  static const _addedGreen = Color(0xFF2EA043);
+  static const _tabColumns = 4;
+  static const _maxIndentColumns = 16;
 
   final TextStyle code;
   final TextStyle lineNumber;
   final double lineNumberWidth;
+  final double characterWidth;
+  final StrutStyle strut;
   final Brightness brightness;
   final Color added;
   final Color removed;
@@ -389,12 +485,28 @@ final class _DiffLook {
   final Color hunkBackground;
   final Color hunkText;
 
+  double indentOf(String text) {
+    var columns = 0;
+    for (final unit in text.codeUnits) {
+      if (unit == 0x20) {
+        columns++;
+      } else if (unit == 0x09) {
+        columns += _tabColumns;
+      } else {
+        break;
+      }
+    }
+    return characterWidth *
+        (columns > _maxIndentColumns ? _maxIndentColumns : columns);
+  }
+
   @override
   bool operator ==(Object other) =>
       other is _DiffLook &&
       other.code == code &&
       other.lineNumberWidth == lineNumberWidth &&
       other.brightness == brightness &&
+      other.added == added &&
       other.removed == removed &&
       other.context == context &&
       other.hunkBackground == hunkBackground &&
@@ -405,6 +517,7 @@ final class _DiffLook {
     code,
     lineNumberWidth,
     brightness,
+    added,
     removed,
     context,
     hunkBackground,
@@ -506,8 +619,9 @@ class _DiffLineView extends StatelessWidget {
         const SizedBox(width: _DiffLook.edgeGap),
         _lineNumber(line.oldLine),
         _lineNumber(line.newLine),
-        Text(marker, style: look.code),
-        Expanded(child: Text.rich(code)),
+        Text(marker, style: look.code, strutStyle: look.strut),
+        SizedBox(width: look.indentOf(line.text)),
+        Expanded(child: Text.rich(code, strutStyle: look.strut)),
       ],
     );
     final comment = onComment;
@@ -531,6 +645,7 @@ class _DiffLineView extends StatelessWidget {
     child: Text(
       '${number ?? ''}',
       style: look.lineNumber,
+      strutStyle: look.strut,
       maxLines: 1,
       softWrap: false,
     ),

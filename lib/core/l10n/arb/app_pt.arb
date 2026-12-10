@@ -161,5 +161,8 @@
   "settingsExportLogs": "Exportar logs",
   "settingsExportFailed": "Não foi possível exportar os logs.",
   "settingsLicenses": "Licenças de código aberto",
-  "settingsVersion": "Versão"
+  "settingsVersion": "Versão",
+  "diffExpandAll": "Expandir tudo",
+  "diffCollapseAll": "Recolher tudo",
+  "diffNextFile": "Próximo arquivo"
 }

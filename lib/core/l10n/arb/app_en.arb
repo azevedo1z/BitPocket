@@ -509,5 +509,8 @@
   "settingsExportLogs": "Export logs",
   "settingsExportFailed": "Could not export the logs.",
   "settingsLicenses": "Open-source licenses",
-  "settingsVersion": "Version"
+  "settingsVersion": "Version",
+  "diffExpandAll": "Expand all",
+  "diffCollapseAll": "Collapse all",
+  "diffNextFile": "Next file"
 }
