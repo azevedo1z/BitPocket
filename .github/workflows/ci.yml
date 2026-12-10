@@ -29,3 +29,27 @@ jobs:
       # Goldens depend on the rasterizer of the machine that made them.
       - run: flutter test --exclude-tags golden
       - run: flutter build apk --debug
+
+  # On master, once the build is green: the Conventional Commits since the
+  # last tag choose the next version (feat: minor, fix or perf: patch, a
+  # breaking change: major, anything else: no release). The job writes it to
+  # pubspec.yaml, pushes the release commit and its tag and starts
+  # release.yml on that tag. The first tag is made by hand.
+  auto-release:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: auto-release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: azevedo1z/auto-release@31f3b3febce87b9b5dd573ed8717dff2e60067e3 # v1.0.0
+        with:
+          version-file: pubspec
+          branch: master

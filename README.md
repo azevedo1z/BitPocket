@@ -57,9 +57,17 @@ The token is stored only in Android Keystore-backed storage on the device.
 
 ## Releasing
 
-A tag `v*` runs `.github/workflows/release.yml`, which builds the APK and
-the AAB and, when the signing secrets are set, attaches the signed APK to a
-GitHub Release. The secrets are `ANDROID_KEYSTORE_BASE64`,
+Releases are cut by [auto-release](https://github.com/azevedo1z/auto-release).
+On `master`, once CI is green, the Conventional Commits since the last tag
+choose the next version: `feat:` raises the minor, `fix:` or `perf:` the
+patch, a breaking change the major, and anything else releases nothing. The
+job writes the version to `pubspec.yaml`, pushes the release commit and its
+tag `v*`, and starts `.github/workflows/release.yml` on it. The first tag is
+made by hand.
+
+`release.yml` builds the APK and the AAB of a tag `v*` and, when the signing
+secrets are set, attaches the signed APK to a GitHub Release with notes
+written from the same commits. The secrets are `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 Without them the job still builds, signed with the debug key, says so and
 publishes nothing.
