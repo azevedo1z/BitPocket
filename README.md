@@ -61,7 +61,7 @@ Bitbucket Data Center and Server are not supported. The interface is in English 
 - **Commits and branches.** History loaded as you scroll, branches with search, and a commit's diff with the same viewer.
 - **Bitbucket links.** Links to pull requests, commits and repositories can open in the app.
 - **Settings.** Your account, log out, a log export without tokens or emails, the open source licenses and the version.
-- **Theme.** Material 3 in the brand's blue, light or dark following the system.
+- **Theme.** Material 3 in the brand's blue, light or dark, following the system or fixed in Settings.
 
 Not in the app: creating pull requests, editing files, pull request tasks and suggestions, side-by-side diff, running or configuring Pipelines, administration, and working offline.
 

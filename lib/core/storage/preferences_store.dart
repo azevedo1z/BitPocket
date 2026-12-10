@@ -10,6 +10,13 @@ class PreferencesStore {
   static String _key(String accountUuid, String name) =>
       '${_prefix(accountUuid)}$name';
 
+  static String _appKey(String name) => 'app.$name';
+
+  String? appString(String name) => _preferences.getString(_appKey(name));
+
+  Future<void> setAppString(String name, String value) =>
+      _preferences.setString(_appKey(name), value);
+
   String? string(String accountUuid, String name) =>
       _preferences.getString(_key(accountUuid, name));
 

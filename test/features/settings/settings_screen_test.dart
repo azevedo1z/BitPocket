@@ -33,6 +33,62 @@ void main() {
     expect(find.text('1.2.0 (7)'), findsOneWidget);
   });
 
+  group('the theme', () {
+    Brightness brightness(WidgetTester tester) =>
+        Theme.of(tester.element(find.byType(SettingsScreen))).brightness;
+
+    Future<void> choose(WidgetTester tester, String option) async {
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('follows the system until one is chosen', (tester) async {
+      await _openSettings(tester);
+
+      expect(find.text('System'), findsOneWidget);
+      expect(brightness(tester), Brightness.light);
+    });
+
+    testWidgets('choosing dark applies it at once and remembers it', (
+      tester,
+    ) async {
+      final app = await _openSettings(tester);
+
+      await choose(tester, 'Dark');
+
+      expect(brightness(tester), Brightness.dark);
+      expect(find.text('Dark'), findsOneWidget);
+      expect(app.preferences.getString('app.theme'), 'dark');
+    });
+
+    testWidgets('dismissing the choice keeps the current one', (tester) async {
+      final app = await _openSettings(tester);
+
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(brightness(tester), Brightness.light);
+      expect(app.preferences.getString('app.theme'), isNull);
+    });
+
+    testWidgets('the choice survives logging out', (tester) async {
+      final app = await _openSettings(tester);
+      await choose(tester, 'Dark');
+
+      await logOut(tester);
+
+      expect(app.preferences.getString('app.theme'), 'dark');
+      expect(
+        Theme.of(tester.element(find.byType(LoginScreen))).brightness,
+        Brightness.dark,
+      );
+    });
+  });
+
   group('the profile picture', () {
     Future<void> openWithPicture(WidgetTester tester, FakeResponse answer) =>
         _openSettings(
