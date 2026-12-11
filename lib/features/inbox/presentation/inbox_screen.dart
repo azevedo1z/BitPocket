@@ -132,14 +132,14 @@ class _InboxList extends ConsumerWidget {
   }
 }
 
-class InboxTile extends StatelessWidget {
+class InboxTile extends ConsumerWidget {
   const new({required this.pullRequest, required this.isNew, super.key});
 
   final PullRequestSummary pullRequest;
   final bool isNew;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return ListTile(
       leading: Stack(
@@ -160,11 +160,14 @@ class InboxTile extends StatelessWidget {
             ),
         ],
       ),
-      onTap: () => unawaited(
-        context.push(
-          PullRequestRoute(pullRequest.repository, pullRequest.id).location,
-        ),
-      ),
+      onTap: () {
+        unawaited(ref.read(inboxControllerProvider.notifier).markSeen());
+        unawaited(
+          context.push(
+            PullRequestRoute(pullRequest.repository, pullRequest.id).location,
+          ),
+        );
+      },
       title: Text(pullRequest.title),
       subtitle: Text(
         l10n.inboxItemSubtitle(
