@@ -399,6 +399,77 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a pull to refresh marks the inbox as seen', (tester) async {
+      final app = await AppHarness.pump(
+        tester,
+        storedSession: testSession,
+        preferences: {lastSeenKey(): '2026-12-04T12:00:00.000Z'},
+        serve: _serveInbox,
+      );
+
+      await pullToRefresh(tester, find.text('Change 7'));
+      await tester.pumpAndSettle();
+
+      expect(
+        app.preferences.getString(lastSeenKey()),
+        '2026-12-04T15:30:00.000Z',
+      );
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('1'),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('opening a pull request marks the inbox as seen', (
+      tester,
+    ) async {
+      final app = await AppHarness.pump(
+        tester,
+        storedSession: testSession,
+        preferences: {lastSeenKey(): '2026-12-04T12:00:00.000Z'},
+        serve: _serveInbox,
+      );
+      app.adapter.on(
+        'GET',
+        pullRequestUrl('acme/api', 7),
+        (_) => FakeResponse.empty(404),
+      );
+
+      await tester.tap(find.text('Change 7'));
+      await tester.pumpAndSettle();
+
+      expect(
+        app.preferences.getString(lastSeenKey()),
+        '2026-12-04T15:30:00.000Z',
+      );
+    });
+
+    testWidgets('switching between Reviewing and Mine marks the inbox as '
+        'seen', (tester) async {
+      final app = await AppHarness.pump(
+        tester,
+        storedSession: testSession,
+        preferences: {lastSeenKey(): '2026-12-04T12:00:00.000Z'},
+        serve: (adapter) {
+          _serveInbox(adapter);
+          adapter
+            ..onJson('GET', authoredUrl('acme', testAccount.uuid), emptyPage)
+            ..onJson('GET', authoredUrl('globex', testAccount.uuid), emptyPage);
+        },
+      );
+
+      await tester.tap(find.text('Mine'));
+      await tester.pumpAndSettle();
+
+      expect(
+        app.preferences.getString(lastSeenKey()),
+        '2026-12-04T15:30:00.000Z',
+      );
+    });
+
     testWidgets('shows nothing as new on the first visit', (tester) async {
       final semantics = tester.ensureSemantics();
       await AppHarness.pump(

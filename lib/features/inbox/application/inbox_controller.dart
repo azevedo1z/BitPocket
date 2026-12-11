@@ -66,16 +66,18 @@ class InboxController extends Notifier<InboxState> {
   }
 
   void select(InboxFilter filter) {
+    if (filter != state.filter) unawaited(markSeen());
     state = state.copyWith(filter: filter);
     if (!state.results.containsKey(filter)) unawaited(_load(filter));
   }
 
-  Future<void> refresh() {
+  Future<void> refresh() async {
     ref
       ..invalidate(repositoriesProvider)
       ..invalidate(buildStatusProvider);
     final hasList = state.current.value?.items.isNotEmpty ?? false;
-    return _load(state.filter, keepShownUntilComplete: hasList);
+    await _load(state.filter, keepShownUntilComplete: hasList);
+    await markSeen();
   }
 
   Future<void> retryFailures() {
