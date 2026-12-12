@@ -7,6 +7,7 @@ import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_screen.dart';
 import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -324,6 +325,25 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('at the largest text size the review actions keep their full '
+      'labels', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _open(tester);
+
+    for (final label in ['Approve', 'Request changes']) {
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text(label))
+            .didExceedMaxLines,
+        isFalse,
+        reason: label,
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('says when nobody reviews it', (tester) async {

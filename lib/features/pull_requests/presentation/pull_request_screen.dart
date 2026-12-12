@@ -113,7 +113,13 @@ class _DetailBody extends ConsumerWidget {
         Row(
           children: [
             PullRequestStateLabel(pullRequest.state),
-            Text(' \u00b7 ', style: muted),
+            const SizedBox(width: Spacing.lg),
+            Avatar(
+              name: pullRequest.author.displayName,
+              image: pullRequest.author.avatar,
+              size: 20,
+            ),
+            const SizedBox(width: Spacing.sm),
             Flexible(
               child: ExcludeSemantics(
                 child: Text(
@@ -394,69 +400,81 @@ class _ActionBar extends ConsumerWidget {
     final approved = myReview == ReviewState.approved;
     final changesRequested = myReview == ReviewState.changesRequested;
 
+    final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: BottomAppBar(
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: approved
-                  ? FilledButton.tonal(
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(actions.unapprove()),
-                      child: _label(l10n.reviewApprovedNotice),
-                    )
-                  : FilledButton(
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(actions.approve()),
-                      child: _label(l10n.approve),
-                    ),
-            ),
-            const SizedBox(width: Spacing.sm),
-            Flexible(
-              flex: 3,
-              child: changesRequested
-                  ? FilledButton.tonal(
-                      style: FilledButton.styleFrom(padding: _secondaryPadding),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(actions.removeChangeRequest()),
-                      child: _label(l10n.reviewChangesRequestedNotice),
-                    )
-                  : OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: _secondaryPadding,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.screenEdge,
+            vertical: Spacing.md,
+          ),
+          child: Row(
+            spacing: Spacing.sm,
+            children: [
+              Expanded(
+                child: OverflowBar(
+                  spacing: Spacing.sm,
+                  overflowSpacing: Spacing.sm,
+                  children: [
+                    if (approved)
+                      FilledButton.tonal(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.unapprove()),
+                        child: Text(l10n.reviewApprovedNotice),
+                      )
+                    else
+                      FilledButton(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.approve()),
+                        child: Text(l10n.approve),
                       ),
-                      onPressed: busy
-                          ? null
-                          : () => unawaited(actions.requestChanges()),
-                      child: _label(l10n.requestChanges),
-                    ),
-            ),
-            IconButton(
-              tooltip: l10n.comment,
-              icon: const Icon(Icons.add_comment_rounded),
-              onPressed: busy || commenting
-                  ? null
-                  : () => unawaited(_comment(context, ref)),
-            ),
-          ],
+                    if (changesRequested)
+                      FilledButton.tonal(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.removeChangeRequest()),
+                        child: Text(l10n.reviewChangesRequestedNotice),
+                      )
+                    else
+                      OutlinedButton(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.requestChanges()),
+                        child: Text(l10n.requestChanges),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.comment,
+                icon: const Icon(Icons.add_comment_rounded),
+                onPressed: busy || commenting
+                    ? null
+                    : () => unawaited(_comment(context, ref)),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  static const _secondaryPadding = EdgeInsets.symmetric(horizontal: Spacing.lg);
-
-  static Widget _label(String text) =>
-      Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+  static const _compact = ButtonStyle(
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: Spacing.lg),
+    ),
+  );
 
   Future<void> _comment(BuildContext context, WidgetRef ref) async {
     final comments = ref.read(commentActionsProvider(pullRequestKey).notifier);

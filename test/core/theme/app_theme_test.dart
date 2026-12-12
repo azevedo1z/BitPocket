@@ -51,6 +51,7 @@ void main() {
           (scheme.onSurface, scheme.surface),
           (scheme.onSurfaceVariant, scheme.surface),
           (scheme.onSurfaceVariant, scheme.surfaceContainerLow),
+          (scheme.onSurfaceVariant, scheme.surfaceContainer),
           (scheme.onPrimary, scheme.primary),
           (scheme.primary, scheme.surface),
         ]) {
@@ -70,11 +71,12 @@ void main() {
         expect(theme.navigationBarTheme.indicatorColor, Colors.transparent);
       });
 
-      test('cards are flat with a hairline border', () {
+      test('cards are flat fills, without a border or a shadow', () {
         expect(theme.cardTheme.elevation, 0);
+        expect(theme.cardTheme.color, scheme.surfaceContainer);
         expect(
-          (theme.cardTheme.shape! as RoundedRectangleBorder).side.color,
-          scheme.outlineVariant,
+          (theme.cardTheme.shape! as RoundedRectangleBorder).side,
+          BorderSide.none,
         );
       });
     });

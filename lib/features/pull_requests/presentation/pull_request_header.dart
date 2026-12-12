@@ -26,7 +26,7 @@ class PullRequestStateLabel extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = StatusColors.of(context);
     final (label, color) = switch (state) {
-      PullRequestState.open => (l10n.stateOpen, colors.running),
+      PullRequestState.open => (l10n.stateOpen, colors.neutral),
       PullRequestState.merged => (l10n.stateMerged, colors.merged),
       PullRequestState.declined => (l10n.stateDeclined, colors.failure),
       PullRequestState.superseded => (l10n.stateSuperseded, colors.neutral),

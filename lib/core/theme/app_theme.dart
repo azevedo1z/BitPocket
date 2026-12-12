@@ -75,9 +75,9 @@ abstract final class AppTheme {
     ),
     cardTheme: CardThemeData(
       elevation: 0,
+      color: scheme.surfaceContainer,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.medium),
-        side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(

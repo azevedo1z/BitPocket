@@ -33,21 +33,29 @@ class PropertyRow extends StatelessWidget {
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: _minHeight),
-        child: Row(
-          spacing: Spacing.md,
-          children: [
-            Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-            ),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: value,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+          child: Row(
+            spacing: Spacing.md,
+            children: [
+              Expanded(
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.spaceBetween,
+                  spacing: Spacing.md,
+                  overflowSpacing: Spacing.xs,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                    value,
+                  ],
+                ),
               ),
-            ),
-            if (onTap != null) Icon(Icons.chevron_right_rounded, color: muted),
-          ],
+              if (onTap != null)
+                Icon(Icons.chevron_right_rounded, color: muted),
+            ],
+          ),
         ),
       ),
     );
