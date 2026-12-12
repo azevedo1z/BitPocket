@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 class Avatar extends StatelessWidget {
@@ -17,6 +19,8 @@ class Avatar extends StatelessWidget {
     final last = words.length > 1 ? words.last.characters.first : '';
     return '$first$last'.toUpperCase();
   }
+
+  static const double _minInitialsSize = 10;
 
   static const _lightPalette = [
     (Color(0xFFE8EEFB), Color(0xFF2F4A80)),
@@ -52,7 +56,7 @@ class Avatar extends StatelessWidget {
         initialsOf(name),
         style: TextStyle(
           color: foreground,
-          fontSize: size * 0.38,
+          fontSize: max(size * 0.38, _minInitialsSize),
           fontWeight: FontWeight.w600,
         ),
       ),

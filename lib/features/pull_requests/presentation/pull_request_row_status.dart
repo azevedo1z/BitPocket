@@ -1,5 +1,6 @@
 import 'package:bitpocket/core/auth/session_notifier.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
@@ -47,7 +48,7 @@ class PullRequestReviews extends ConsumerWidget {
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 6,
+          spacing: Spacing.xs,
           children: [
             for (final review in reviews.take(_shown)) _ReviewAvatar(review),
             if (hidden > 0)
@@ -90,11 +91,11 @@ class _ReviewAvatar extends StatelessWidget {
         Avatar(
           name: review.user.displayName,
           image: review.user.avatar,
-          size: 28,
+          size: 22,
         ),
         PositionedDirectional(
-          top: -4,
-          end: -4,
+          top: -3,
+          end: -3,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: approved ? status.success : status.warning,
@@ -103,7 +104,7 @@ class _ReviewAvatar extends StatelessWidget {
             ),
             child: Icon(
               approved ? Icons.check_rounded : Icons.remove_rounded,
-              size: 12,
+              size: 9,
               color: theme.colorScheme.surface,
             ),
           ),

@@ -181,6 +181,17 @@
       }
     }
   },
+  "inboxItemLocation": "{repository} #{id}",
+  "@inboxItemLocation": {
+    "placeholders": {
+      "repository": {
+        "type": "String"
+      },
+      "id": {
+        "type": "int"
+      }
+    }
+  },
   "inboxNewItem": "Updated since your last visit",
   "reviewApproved": "You approved",
   "reviewChangesRequested": "You requested changes",

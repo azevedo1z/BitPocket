@@ -26,6 +26,7 @@ class InboxScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navInbox)),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -35,6 +36,7 @@ class InboxScreen extends ConsumerWidget {
               Spacing.sm,
             ),
             child: SegmentedButton<InboxFilter>(
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(
                   value: InboxFilter.reviewing,
@@ -135,6 +137,8 @@ class _InboxList extends ConsumerWidget {
 class InboxTile extends ConsumerWidget {
   const new({required this.pullRequest, required this.isNew, super.key});
 
+  static const double _unreadInset = 12;
+
   final PullRequestSummary pullRequest;
   final bool isNew;
 
@@ -143,6 +147,7 @@ class InboxTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return ListTile(
       leading: Stack(
+        alignment: AlignmentDirectional.centerStart,
         clipBehavior: Clip.none,
         children: [
           Avatar(
@@ -151,11 +156,10 @@ class InboxTile extends ConsumerWidget {
           ),
           if (isNew)
             PositionedDirectional(
-              top: -2,
-              end: -2,
+              start: -_unreadInset,
               child: Semantics(
                 label: l10n.inboxNewItem,
-                child: const Badge(smallSize: 10),
+                child: const _UnreadDot(),
               ),
             ),
         ],
@@ -168,9 +172,13 @@ class InboxTile extends ConsumerWidget {
           ),
         );
       },
-      title: Text(pullRequest.title),
+      title: Text(
+        pullRequest.title,
+        style: isNew ? const TextStyle(fontWeight: FontWeight.w600) : null,
+      ),
       subtitle: Text(
-        l10n.inboxItemSubtitle(
+        l10n.inboxItemLocation(pullRequest.repository.fullName, pullRequest.id),
+        semanticsLabel: l10n.inboxItemSubtitle(
           pullRequest.repository.fullName,
           pullRequest.id,
           pullRequest.author.displayName,
@@ -179,4 +187,19 @@ class InboxTile extends ConsumerWidget {
       trailing: PullRequestRowStatus(pullRequest),
     );
   }
+}
+
+class _UnreadDot extends StatelessWidget {
+  const new();
+
+  static const double _size = 7;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.primary,
+      shape: BoxShape.circle,
+    ),
+    child: const SizedBox.square(dimension: _size),
+  );
 }
