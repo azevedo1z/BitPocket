@@ -133,7 +133,15 @@ abstract final class AppTheme {
       style: FilledButton.styleFrom(minimumSize: _buttonSize),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: _buttonSize),
+      style: OutlinedButton.styleFrom(
+        minimumSize: _buttonSize,
+        foregroundColor: scheme.onSurface,
+      ),
+    ),
+    bottomAppBarTheme: BottomAppBarThemeData(
+      color: scheme.surface,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
     ),
     extensions: [status],
   );

@@ -85,6 +85,8 @@
   "stateDeclined": "Recusado",
   "stateSuperseded": "Substituído",
   "pullRequestBranches": "{author} quer fazer merge de {source} em {destination}",
+  "checksTitle": "Verificações",
+  "jiraTitle": "Jira",
   "reviewersTitle": "Revisores",
   "noReviewers": "Sem revisores",
   "activityTitle": "Atividade",

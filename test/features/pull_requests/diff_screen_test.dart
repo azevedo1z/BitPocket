@@ -59,7 +59,7 @@ Future<AppHarness> _openDiff(
     preferences: preferences,
   );
   await app.go(const PullRequestRoute(webApp, 42).location);
-  await tester.tap(find.byTooltip('View changes'));
+  await tester.tap(find.text('Files changed'));
   await tester.pumpAndSettle();
   return app;
 }

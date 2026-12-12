@@ -240,6 +240,8 @@
       }
     }
   },
+  "checksTitle": "Checks",
+  "jiraTitle": "Jira",
   "reviewersTitle": "Reviewers",
   "noReviewers": "No reviewers",
   "activityTitle": "Activity",

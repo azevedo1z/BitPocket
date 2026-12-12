@@ -27,8 +27,6 @@ class PullRequestRowStatus extends ConsumerWidget {
 class PullRequestReviews extends ConsumerWidget {
   const new(this.pullRequest, {super.key});
 
-  static const _shown = 3;
-
   final PullRequestSummary pullRequest;
 
   @override
@@ -36,21 +34,35 @@ class PullRequestReviews extends ConsumerWidget {
     final me = ref.watch(
       sessionProvider.select((session) => session.value?.account.uuid),
     );
-    final reviews = pullRequest.reviewsWith(first: me);
-    if (reviews.isEmpty) return const SizedBox.shrink();
+    return ReviewerFacepile(pullRequest.reviewsWith(first: me), me: me);
+  }
+}
+
+class ReviewerFacepile extends StatelessWidget {
+  const new(this.participants, {required this.me, super.key});
+
+  static const _shown = 3;
+
+  final List<Participant> participants;
+  final String? me;
+
+  @override
+  Widget build(BuildContext context) {
+    if (participants.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final hidden = reviews.length - _shown;
+    final hidden = participants.length - _shown;
     return Semantics(
       label: [
-        for (final review in reviews)
-          _spoken(l10n, review, isMine: review.userUuid == me),
+        for (final participant in participants)
+          _spoken(l10n, participant, isMine: participant.userUuid == me),
       ].join(', '),
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: Spacing.xs,
           children: [
-            for (final review in reviews.take(_shown)) _ReviewAvatar(review),
+            for (final participant in participants.take(_shown))
+              _ReviewAvatar(participant),
             if (hidden > 0)
               Text('+$hidden', style: Theme.of(context).textTheme.labelMedium),
           ],
@@ -61,17 +73,18 @@ class PullRequestReviews extends ConsumerWidget {
 
   static String _spoken(
     AppLocalizations l10n,
-    Participant review, {
+    Participant participant, {
     required bool isMine,
   }) {
-    final approved = review.state == ReviewState.approved;
-    if (isMine) {
-      return approved ? l10n.reviewApproved : l10n.reviewChangesRequested;
-    }
-    final verdict = approved
-        ? l10n.reviewerApproved
-        : l10n.reviewerChangesRequested;
-    return '${review.user.displayName}: $verdict';
+    final name = participant.user.displayName;
+    return switch ((participant.state, isMine)) {
+      (ReviewState.approved, true) => l10n.reviewApproved,
+      (ReviewState.changesRequested, true) => l10n.reviewChangesRequested,
+      (ReviewState.approved, false) => '$name: ${l10n.reviewerApproved}',
+      (ReviewState.changesRequested, false) =>
+        '$name: ${l10n.reviewerChangesRequested}',
+      (ReviewState.none, _) => name,
+    };
   }
 }
 
@@ -85,14 +98,16 @@ class _ReviewAvatar extends StatelessWidget {
     final theme = Theme.of(context);
     final status = StatusColors.of(context);
     final approved = review.state == ReviewState.approved;
+    final avatar = Avatar(
+      name: review.user.displayName,
+      image: review.user.avatar,
+      size: 22,
+    );
+    if (!review.hasReviewed) return avatar;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Avatar(
-          name: review.user.displayName,
-          image: review.user.avatar,
-          size: 22,
-        ),
+        avatar,
         PositionedDirectional(
           top: -3,
           end: -3,
