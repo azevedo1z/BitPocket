@@ -16,6 +16,7 @@ import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/gestures.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 import '../pipelines/pipeline_payloads.dart';
 
@@ -872,7 +873,7 @@ void main() {
 
     await _openMergeDialog(tester, app);
 
-    expect(find.text('Build passed \u00b7 1 approval'), findsOneWidget);
+    expect(findMetaLine(['Build passed', '1 approval']), findsOneWidget);
     expect(find.text('Merge commit'), findsOneWidget);
     expect(find.text('Squash'), findsOneWidget);
     expect(find.text('Fast forward'), findsNothing);

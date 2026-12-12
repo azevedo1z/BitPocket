@@ -17,6 +17,7 @@ import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/property_rows.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
@@ -642,10 +643,10 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
           if (buildStatus != BuildStatus.none)
             const SizedBox(width: Spacing.sm),
           Expanded(
-            child: Text(
-              '${buildStatusLabel(l10n, buildStatus) ?? l10n.mergeNoBuilds} · '
-              '${l10n.mergeApprovals(widget.approvals)}',
-            ),
+            child: MetaLine([
+              Text(buildStatusLabel(l10n, buildStatus) ?? l10n.mergeNoBuilds),
+              Text(l10n.mergeApprovals(widget.approvals)),
+            ]),
           ),
         ],
       ),

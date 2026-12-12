@@ -11,6 +11,7 @@ import '../../support/app_harness.dart';
 import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 import 'commit_payloads.dart';
 
@@ -72,7 +73,7 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(CommitTile, 'Commit 40'),
-          matching: find.text('Ana Author · 4 d ago · aaaaaaa'),
+          matching: findMetaLine(['Ana Author', '4 d ago', 'aaaaaaa']),
         ),
         findsOneWidget,
       );

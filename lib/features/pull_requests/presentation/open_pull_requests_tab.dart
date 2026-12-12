@@ -7,6 +7,7 @@ import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_row_status.dart';
@@ -59,12 +60,10 @@ class PullRequestTile extends StatelessWidget {
     ),
     title: Text(pullRequest.title),
     trailing: PullRequestReviews(pullRequest),
-    subtitle: Text(
-      AppLocalizations.of(context).pullRequestSubtitle(
-        pullRequest.id,
-        pullRequest.author.displayName,
-        formatRelativeTime(context, pullRequest.updatedOn),
-      ),
-    ),
+    subtitle: MetaLine([
+      IdText(AppLocalizations.of(context).pullRequestNumber(pullRequest.id)),
+      Text(pullRequest.author.displayName),
+      Text(formatRelativeTime(context, pullRequest.updatedOn)),
+    ]),
   );
 }

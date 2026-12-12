@@ -11,6 +11,4 @@ abstract final class Spacing {
 
 abstract final class Radii {
   static const double small = 8;
-
-  static const double medium = 12;
 }

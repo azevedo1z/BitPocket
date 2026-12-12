@@ -7,6 +7,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
 import 'package:bitpocket/features/pipelines/domain/pipeline.dart';
@@ -47,12 +48,11 @@ class PipelineRunScreen extends ConsumerWidget {
             children: [
               ListTile(
                 leading: PipelineStatusIcon(loaded.status),
-                title: Text(pipelineTargetLabel(l10n, loaded.target)),
-                subtitle: Text(
-                  '${route.repository.fullName}\n'
-                  '${pipelineRunSummary(context, loaded)}',
-                ),
-                isThreeLine: true,
+                title: pipelineTarget(l10n, loaded.target),
+                subtitle: MetaLine([
+                  IdText(route.repository.fullName),
+                  ...pipelineRunFacts(context, loaded),
+                ]),
               ),
               SectionHeader(l10n.pipelineSteps),
               _Steps(_key),

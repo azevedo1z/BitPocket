@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/theme/app_theme.dart';
+import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,12 +64,28 @@ void main() {
         }
       });
 
-      test('bars stay flat and do not change color on scroll', () {
+      test('bars stay flat, keep their color on scroll and mark the '
+          'selected tab', () {
         expect(theme.appBarTheme.scrolledUnderElevation, 0);
         expect(theme.appBarTheme.backgroundColor, scheme.surface);
         expect(theme.navigationBarTheme.height, 64);
         expect(theme.navigationBarTheme.backgroundColor, scheme.surface);
-        expect(theme.navigationBarTheme.indicatorColor, Colors.transparent);
+        expect(
+          theme.navigationBarTheme.indicatorColor,
+          scheme.secondaryContainer,
+        );
+      });
+
+      test('cards, fields and buttons share one small radius', () {
+        const shape = RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(Radii.small)),
+        );
+        expect(theme.cardTheme.shape, shape);
+        expect(theme.searchBarTheme.shape?.resolve({}), shape);
+        expect(theme.segmentedButtonTheme.style?.shape?.resolve({}), shape);
+        expect(theme.filledButtonTheme.style?.shape?.resolve({}), shape);
+        expect(theme.outlinedButtonTheme.style?.shape?.resolve({}), shape);
+        expect(theme.textButtonTheme.style?.shape?.resolve({}), shape);
       });
 
       test('cards are flat fills, without a border or a shadow', () {

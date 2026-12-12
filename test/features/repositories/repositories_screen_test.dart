@@ -10,6 +10,7 @@ import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/gestures.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 
 Future<AppHarness> _openRepositories(
@@ -259,7 +260,7 @@ void main() {
       }
       expect(find.byType(PullRequestTile), findsNWidgets(2));
       expect(find.text('Add retry button to the error view'), findsOneWidget);
-      expect(find.text('#42 · Ana Author · 20 h ago'), findsOneWidget);
+      expect(findMetaLine(['#42', 'Ana Author', '20 h ago']), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 

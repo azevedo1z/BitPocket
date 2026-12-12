@@ -5,6 +5,7 @@ import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
@@ -64,12 +65,12 @@ class _CommitBody extends ConsumerWidget {
               children: [
                 SelectableText(commit.message.trim()),
                 const SizedBox(height: Spacing.sm),
-                Text(
-                  l10n.authorAndDate(
-                    commit.author,
-                    formatDateTime(context, commit.date),
-                  ),
+                DefaultTextStyle.merge(
                   style: theme.textTheme.bodySmall,
+                  child: MetaLine([
+                    Text(commit.author),
+                    Text(formatDateTime(context, commit.date)),
+                  ]),
                 ),
                 SectionHeader(l10n.commitChangedFiles, inset: false),
               ],

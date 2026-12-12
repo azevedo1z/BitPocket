@@ -9,6 +9,7 @@ import '../../support/app_harness.dart';
 import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 
 void _serve(FakeBitbucketAdapter adapter) {
@@ -77,7 +78,7 @@ void main() {
     expect(find.byType(DiffScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('lib/app.dart'), findsOneWidget);
-    expect(find.text('Modified · +3 −2'), findsOneWidget);
+    expect(findMetaLine(['Modified', '+3', '\u22122']), findsOneWidget);
     expect(app.adapter.requests.where((r) => _isFileDiff(r.uri)), isEmpty);
   });
 
@@ -349,7 +350,7 @@ void main() {
           );
       },
     );
-    expect(find.text('Removed · +0 −2'), findsOneWidget);
+    expect(findMetaLine(['Removed', '+0', '\u22122']), findsOneWidget);
 
     await _expand(tester, 'lib/gone.dart');
 

@@ -2,6 +2,7 @@ import 'package:bitpocket/core/l10n/formatters.dart';
 import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,12 +87,15 @@ class CommentThreadView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.commentByline(
-                    comment.author,
-                    formatRelativeTime(context, comment.createdOn),
-                  ),
+                DefaultTextStyle.merge(
                   style: theme.textTheme.labelSmall,
+                  child: MetaLine([
+                    Text(
+                      comment.author,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(formatRelativeTime(context, comment.createdOn)),
+                  ]),
                 ),
                 MarkdownText(comment.text),
               ],

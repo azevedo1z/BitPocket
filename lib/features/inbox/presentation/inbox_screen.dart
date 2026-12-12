@@ -5,6 +5,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/features/inbox/application/inbox_controller.dart';
 import 'package:bitpocket/features/inbox/domain/inbox.dart';
@@ -176,12 +177,17 @@ class InboxTile extends ConsumerWidget {
         pullRequest.title,
         style: isNew ? const TextStyle(fontWeight: FontWeight.w600) : null,
       ),
-      subtitle: Text(
-        l10n.inboxItemLocation(pullRequest.repository.fullName, pullRequest.id),
-        semanticsLabel: l10n.inboxItemSubtitle(
+      subtitle: Semantics(
+        label: l10n.inboxItemSubtitle(
           pullRequest.repository.fullName,
           pullRequest.id,
           pullRequest.author.displayName,
+        ),
+        child: ExcludeSemantics(
+          child: MetaLine([
+            IdText(pullRequest.repository.fullName),
+            IdText(l10n.pullRequestNumber(pullRequest.id)),
+          ]),
         ),
       ),
       trailing: PullRequestRowStatus(pullRequest),

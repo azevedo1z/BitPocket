@@ -7,6 +7,10 @@ abstract final class AppTheme {
 
   static const _buttonSize = Size(64, 48);
 
+  static const _shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(Radii.small)),
+  );
+
   static final ThemeData light = _build(_lightScheme, StatusColors.light);
 
   static final ThemeData dark = _build(_darkScheme, StatusColors.dark);
@@ -76,15 +80,13 @@ abstract final class AppTheme {
     cardTheme: CardThemeData(
       elevation: 0,
       color: scheme.surfaceContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.medium),
-      ),
+      shape: _shape,
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 64,
       elevation: 0,
       backgroundColor: scheme.surface,
-      indicatorColor: Colors.transparent,
+      indicatorColor: scheme.secondaryContainer,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(color: _navigationColor(scheme, states)),
       ),
@@ -115,22 +117,14 @@ abstract final class AppTheme {
               : scheme.onSurfaceVariant,
         ),
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.small),
-          ),
-        ),
+        shape: const WidgetStatePropertyAll(_shape),
       ),
     ),
     searchBarTheme: SearchBarThemeData(
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainer),
       constraints: const BoxConstraints(minHeight: 48),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.medium),
-        ),
-      ),
+      shape: const WidgetStatePropertyAll(_shape),
     ),
     badgeTheme: BadgeThemeData(
       backgroundColor: scheme.primary,
@@ -140,18 +134,17 @@ abstract final class AppTheme {
       visualDensity: VisualDensity.compact,
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: _buttonSize),
+      style: FilledButton.styleFrom(minimumSize: _buttonSize, shape: _shape),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: _buttonSize,
         foregroundColor: scheme.onSurface,
+        shape: _shape,
       ),
     ),
-    bottomAppBarTheme: BottomAppBarThemeData(
-      color: scheme.surface,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: _shape),
     ),
     extensions: [status],
   );

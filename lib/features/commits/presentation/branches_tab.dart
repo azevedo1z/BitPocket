@@ -7,6 +7,7 @@ import 'package:bitpocket/core/l10n/generated/app_localizations.dart';
 import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/pixel_art.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
@@ -96,13 +97,11 @@ class _BranchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    title: Text(branch.name),
-    subtitle: Text(
-      AppLocalizations.of(context).authorAndDate(
-        branch.head.author,
-        formatRelativeTime(context, branch.head.date),
-      ),
-    ),
+    title: IdText(branch.name),
+    subtitle: MetaLine([
+      Text(branch.head.author),
+      Text(formatRelativeTime(context, branch.head.date)),
+    ]),
     trailing: const Icon(Icons.chevron_right_rounded),
     onTap: () => context.go(
       RepoRoute(repository, tab: RepoTab.commits, branch: branch.name).location,
