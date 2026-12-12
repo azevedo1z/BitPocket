@@ -122,6 +122,16 @@ abstract final class AppTheme {
         ),
       ),
     ),
+    searchBarTheme: SearchBarThemeData(
+      elevation: const WidgetStatePropertyAll(0),
+      backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainer),
+      constraints: const BoxConstraints(minHeight: 48),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.medium),
+        ),
+      ),
+    ),
     badgeTheme: BadgeThemeData(
       backgroundColor: scheme.primary,
       textColor: scheme.onPrimary,

@@ -99,7 +99,7 @@ class PipelineRunTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final summary = Text(pipelineRunSummary(context, run));
+    final summary = pipelineRunSummary(context, run);
     return ListTile(
       leading: PipelineStatusIcon(run.status),
       title: Text(
@@ -108,13 +108,14 @@ class PipelineRunTile extends StatelessWidget {
           pipelineTargetLabel(l10n, run.target),
         ),
       ),
-      subtitle: showRepository
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Text(run.repository.fullName), summary],
-            )
-          : summary,
-      isThreeLine: showRepository,
+      subtitle: Text(
+        showRepository
+            ? l10n.pipelineRunSubtitleWithRepository(
+                run.repository.fullName,
+                summary,
+              )
+            : summary,
+      ),
       onTap: () => unawaited(
         context.push(PipelineRunRoute(run.repository, run.uuid).location),
       ),

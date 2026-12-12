@@ -129,6 +129,7 @@
   "pipelineRunNumber": "Pipeline #{number}",
   "pipelineTargetPullRequest": "PR #{id}",
   "pipelineTargetUnknown": "Destino desconhecido",
+  "pipelineRunSubtitleWithRepository": "{repository} · {summary}",
   "pipelineRunSubtitle": "{trigger} · {date}",
   "pipelineRunSubtitleWithDuration": "{trigger} · {date} · {duration}",
   "pipelineTriggerPush": "Push",

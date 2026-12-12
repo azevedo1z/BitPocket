@@ -154,7 +154,7 @@ void main() {
           tester.getTopLeft(find.text(title)).dy,
       ];
       expect(tops, orderedEquals([...tops]..sort()));
-      expect(find.text('globex/mobile'), findsOneWidget);
+      expect(find.textContaining('globex/mobile · '), findsOneWidget);
       expect(find.byType(PipelineRunTile), findsNWidgets(3));
       expect(app.adapter.requests.length - before, 2);
     });

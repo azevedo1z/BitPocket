@@ -393,6 +393,17 @@
     }
   },
   "pipelineTargetUnknown": "Unknown target",
+  "pipelineRunSubtitleWithRepository": "{repository} · {summary}",
+  "@pipelineRunSubtitleWithRepository": {
+    "placeholders": {
+      "repository": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
   "pipelineRunSubtitle": "{trigger} · {date}",
   "@pipelineRunSubtitle": {
     "placeholders": {
