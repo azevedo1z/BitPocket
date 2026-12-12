@@ -90,7 +90,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 
 Future<AppHarness> _openFile(WidgetTester tester) async {
   final app = await _openPullRequest(tester);
-  await tester.tap(find.byTooltip('View changes'));
+  await tester.tap(find.text('Files changed'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('lib/app.dart'));
   await tester.pumpAndSettle();

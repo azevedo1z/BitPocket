@@ -60,17 +60,26 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final newCount = ref.watch(inboxNewCountProvider);
     return Scaffold(
       body: widget.shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: widget.shell.currentIndex,
-        onDestinationSelected: _select,
-        destinations: [
-          for (final tab in HomeTab.values)
-            NavigationDestination(
-              icon: _icon(tab, tab.icon, newCount),
-              selectedIcon: _icon(tab, tab.selectedIcon, newCount),
-              label: tab.label(l10n),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
-        ],
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: widget.shell.currentIndex,
+          onDestinationSelected: _select,
+          destinations: [
+            for (final tab in HomeTab.values)
+              NavigationDestination(
+                icon: _icon(tab, tab.icon, newCount),
+                selectedIcon: _icon(tab, tab.selectedIcon, newCount),
+                label: tab.label(l10n),
+              ),
+          ],
+        ),
       ),
     );
   }

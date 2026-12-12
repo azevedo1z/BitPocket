@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/app_harness.dart';
 import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 import 'pipeline_payloads.dart';
 
@@ -68,13 +69,13 @@ void main() {
 
       await app.go(const RepoRoute(_api, tab: RepoTab.pipelines).location);
 
-      expect(find.text('#12 · main'), findsOneWidget);
-      expect(find.text('#11 · PR #7'), findsOneWidget);
+      expect(findMetaLine(['#12', 'main']), findsOneWidget);
+      expect(findMetaLine(['#11', 'PR #7']), findsOneWidget);
       expect(find.textContaining('1 min 35 s'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Failed')), findsOneWidget);
       expect(app.adapter.countOf('GET', pipelinesUrl('acme/api')), 1);
 
-      await tester.tap(find.text('#12 · main'));
+      await tester.tap(findMetaLine(['#12', 'main']));
       await tester.pumpAndSettle();
       expect(find.byType(PipelineRunScreen), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
@@ -150,8 +151,8 @@ void main() {
       await open(tester);
 
       final tops = [
-        for (final title in ['#12 · main', '#80 · release', '#11 · main'])
-          tester.getTopLeft(find.text(title)).dy,
+        for (final number in ['#12', '#80', '#11'])
+          tester.getTopLeft(find.text(number)).dy,
       ];
       expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('globex/mobile'), findsOneWidget);
@@ -198,7 +199,7 @@ void main() {
       );
       await open(tester);
       expect(find.text('Could not load: globex/mobile'), findsOneWidget);
-      expect(find.text('#12 · main'), findsOneWidget);
+      expect(findMetaLine(['#12', 'main']), findsOneWidget);
 
       _serveRuns(app.adapter, 'globex/mobile', [
         runJson(number: 80, branch: 'release'),
@@ -208,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Could not load'), findsNothing);
-      expect(find.text('#80 · release'), findsOneWidget);
+      expect(findMetaLine(['#80', 'release']), findsOneWidget);
       expect(app.adapter.requests.length - before, 1);
     });
   });

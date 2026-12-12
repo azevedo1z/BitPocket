@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:bitpocket/core/theme/avatar_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 class Avatar extends StatelessWidget {
@@ -18,15 +21,11 @@ class Avatar extends StatelessWidget {
     return '$first$last'.toUpperCase();
   }
 
+  static const double _minInitialsSize = 10;
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final palette = [
-      (colors.primaryContainer, colors.onPrimaryContainer),
-      (colors.secondaryContainer, colors.onSecondaryContainer),
-      (colors.tertiaryContainer, colors.onTertiaryContainer),
-    ];
-    final (background, foreground) = palette[name.hashCode % palette.length];
+    final (background, foreground) = AvatarColors.of(context).forName(name);
     final initials = Container(
       width: size,
       height: size,
@@ -36,7 +35,7 @@ class Avatar extends StatelessWidget {
         initialsOf(name),
         style: TextStyle(
           color: foreground,
-          fontSize: size * 0.38,
+          fontSize: max(size * 0.38, _minInitialsSize),
           fontWeight: FontWeight.w600,
         ),
       ),

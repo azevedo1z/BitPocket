@@ -133,20 +133,6 @@
   "repoTabCommits": "Commits",
   "repoTabBranches": "Branches",
   "pullRequestsEmpty": "No open pull requests.",
-  "pullRequestSubtitle": "#{id} · {author} · {updated}",
-  "@pullRequestSubtitle": {
-    "placeholders": {
-      "id": {
-        "type": "int"
-      },
-      "author": {
-        "type": "String"
-      },
-      "updated": {
-        "type": "String"
-      }
-    }
-  },
   "inboxReviewing": "Reviewing",
   "inboxMine": "Mine",
   "inboxReviewingEmpty": "Nothing waits on your review.",
@@ -167,8 +153,8 @@
       }
     }
   },
-  "inboxItemSubtitle": "{repository} · #{id} · {author}",
-  "@inboxItemSubtitle": {
+  "inboxItemSpokenSummary": "{repository} #{id} by {author}",
+  "@inboxItemSpokenSummary": {
     "placeholders": {
       "repository": {
         "type": "String"
@@ -229,6 +215,8 @@
       }
     }
   },
+  "checksTitle": "Checks",
+  "jiraTitle": "Jira",
   "reviewersTitle": "Reviewers",
   "noReviewers": "No reviewers",
   "activityTitle": "Activity",
@@ -325,46 +313,18 @@
       }
     }
   },
-  "commentByline": "{author} · {date}",
-  "@commentByline": {
-    "placeholders": {
-      "author": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "fileSummary": "{change} · +{added} −{removed}",
-  "@fileSummary": {
-    "placeholders": {
-      "change": {
-        "type": "String"
-      },
-      "added": {
-        "type": "int"
-      },
-      "removed": {
-        "type": "int"
-      }
-    }
-  },
   "pipelinesEmpty": "No pipeline runs yet.",
   "pipelinesNoPins": "Pin a repository to see its pipelines here.",
-  "pipelineRunTitle": "#{number} · {target}",
-  "@pipelineRunTitle": {
+  "pipelineRunNumber": "Pipeline #{number}",
+  "@pipelineRunNumber": {
     "placeholders": {
       "number": {
         "type": "int"
-      },
-      "target": {
-        "type": "String"
       }
     }
   },
-  "pipelineRunNumber": "Pipeline #{number}",
-  "@pipelineRunNumber": {
+  "pipelineRunShortNumber": "#{number}",
+  "@pipelineRunShortNumber": {
     "placeholders": {
       "number": {
         "type": "int"
@@ -380,31 +340,6 @@
     }
   },
   "pipelineTargetUnknown": "Unknown target",
-  "pipelineRunSubtitle": "{trigger} · {date}",
-  "@pipelineRunSubtitle": {
-    "placeholders": {
-      "trigger": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "pipelineRunSubtitleWithDuration": "{trigger} · {date} · {duration}",
-  "@pipelineRunSubtitleWithDuration": {
-    "placeholders": {
-      "trigger": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      },
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "pipelineTriggerPush": "Push",
   "pipelineTriggerManual": "Manual",
   "pipelineTriggerSchedule": "Scheduled",
@@ -461,20 +396,6 @@
       }
     }
   },
-  "commitByline": "{author} · {date} · {hash}",
-  "@commitByline": {
-    "placeholders": {
-      "author": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      },
-      "hash": {
-        "type": "String"
-      }
-    }
-  },
   "commitsOfBranch": "Branch: {name}",
   "@commitsOfBranch": {
     "placeholders": {
@@ -495,17 +416,6 @@
     }
   },
   "searchBranches": "Search branches",
-  "authorAndDate": "{author} · {date}",
-  "@authorAndDate": {
-    "placeholders": {
-      "author": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "settingsExportLogs": "Export logs",
   "settingsExportFailed": "Could not export the logs.",
   "settingsLicenses": "Open-source licenses",

@@ -11,6 +11,7 @@ import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/gestures.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 
 const _successful = {
@@ -84,7 +85,11 @@ void main() {
       'Change 7',
       'Rename the settings keys',
     ]);
-    expect(find.text('acme/web-app · #42 · Ana Author'), findsOneWidget);
+    expect(findMetaLine(['acme/web-app', '#42']), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('acme/web-app #42 by Ana Author')),
+      findsOneWidget,
+    );
     expect(find.bySemanticsLabel(RegExp('You approved')), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp('You requested changes')),

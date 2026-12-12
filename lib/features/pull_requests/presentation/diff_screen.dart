@@ -10,6 +10,7 @@ import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
@@ -522,6 +523,7 @@ class _FileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final status = StatusColors.of(context);
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
       child: ListTile(
@@ -535,13 +537,14 @@ class _FileHeader extends StatelessWidget {
               : file.path,
           style: theme.textTheme.bodyMedium?.merge(AppFonts.code),
         ),
-        subtitle: Text(
-          l10n.fileSummary(
-            _changeLabel(l10n, file.change),
-            file.linesAdded,
-            file.linesRemoved,
+        subtitle: MetaLine([
+          Text(_changeLabel(l10n, file.change)),
+          Text('+${file.linesAdded}', style: TextStyle(color: status.success)),
+          Text(
+            '\u2212${file.linesRemoved}',
+            style: TextStyle(color: status.failure),
           ),
-        ),
+        ]),
       ),
     );
   }

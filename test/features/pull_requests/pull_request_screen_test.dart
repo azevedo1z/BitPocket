@@ -7,6 +7,7 @@ import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_screen.dart';
 import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,7 @@ import '../../support/bitbucket_routes.dart';
 import '../../support/fake_bitbucket_adapter.dart';
 import '../../support/fixtures.dart';
 import '../../support/gestures.dart';
+import '../../support/meta_line_finder.dart';
 import '../../support/sample_account.dart';
 import '../pipelines/pipeline_payloads.dart';
 
@@ -66,6 +68,16 @@ Future<AppHarness> _open(
   );
   await app.go(const PullRequestRoute(webApp, 42).location);
   return app;
+}
+
+Future<void> _openReviewers(WidgetTester tester) async {
+  await tester.tap(find.text('Reviewers'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _closeSheet(WidgetTester tester) async {
+  await tester.tapAt(const Offset(20, 20));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _scrollTo(WidgetTester tester, Finder target) =>
@@ -160,10 +172,22 @@ void main() {
       findsOneWidget,
     );
     expect(find.bySemanticsLabel(RegExp('Build passed')), findsOneWidget);
-    expect(find.text('Bruno Builder'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Approved')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Bruno Builder: Approved')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.widgetWithText(ActionChip, 'OPS-3'));
+    await _openReviewers(tester);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Bruno Builder'),
+        matching: find.byIcon(Icons.thumb_up_alt_rounded),
+      ),
+      findsOneWidget,
+    );
+    await _closeSheet(tester);
+
+    await tester.tap(find.widgetWithText(TextButton, 'OPS-3'));
     expect(app.links.opened, [
       Uri.parse('https://example.atlassian.net/browse/OPS-3'),
     ]);
@@ -304,6 +328,25 @@ void main() {
     });
   });
 
+  testWidgets('at the largest text size the review actions keep their full '
+      'labels', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _open(tester);
+
+    for (final label in ['Approve', 'Request changes']) {
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text(label))
+            .didExceedMaxLines,
+        isFalse,
+        reason: label,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('says when nobody reviews it', (tester) async {
     await _open(tester, detail: _detail()..['participants'] = <Object>[]);
 
@@ -343,6 +386,8 @@ void main() {
       fixture('pullrequest_activity'),
     );
 
+    await tester.ensureVisible(find.widgetWithText(TextButton, 'Retry'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Retry'));
     await tester.pumpAndSettle();
 
@@ -487,7 +532,7 @@ void main() {
 
     await tester.tap(_approveButton);
     await tester.pump();
-    await tester.tap(find.byTooltip('View changes'));
+    await tester.tap(find.text('Files changed'));
     await tester.pumpAndSettle();
     approve.complete(
       FakeResponse.json({
@@ -542,7 +587,9 @@ void main() {
     final app = await _open(tester, detail: detail);
     final approveUrl = pullRequestActionUrl(webAppFullName, 42, 'approve');
     app.adapter.on('DELETE', approveUrl, (_) => FakeResponse.empty(204));
+    await _openReviewers(tester);
     expect(find.text('Test Reviewer'), findsOneWidget);
+    await _closeSheet(tester);
 
     await tester.tap(find.text('Approved'));
     await tester.pumpAndSettle();
@@ -826,7 +873,7 @@ void main() {
 
     await _openMergeDialog(tester, app);
 
-    expect(find.text('Build passed \u00b7 1 approval'), findsOneWidget);
+    expect(findMetaLine(['Build passed', '1 approval']), findsOneWidget);
     expect(find.text('Merge commit'), findsOneWidget);
     expect(find.text('Squash'), findsOneWidget);
     expect(find.text('Fast forward'), findsNothing);

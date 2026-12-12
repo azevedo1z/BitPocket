@@ -17,6 +17,8 @@ import 'package:bitpocket/core/widgets/back_arrow.dart';
 import 'package:bitpocket/core/widgets/failure_snack_bar.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
 import 'package:bitpocket/core/widgets/markdown_text.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
+import 'package:bitpocket/core/widgets/property_rows.dart';
 import 'package:bitpocket/core/widgets/section_header.dart';
 import 'package:bitpocket/features/pipelines/application/pipelines_providers.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
@@ -24,12 +26,14 @@ import 'package:bitpocket/features/pull_requests/application/pull_request_detail
 import 'package:bitpocket/features/pull_requests/application/pull_requests_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/build_status.dart';
 import 'package:bitpocket/features/pull_requests/domain/comments.dart';
+import 'package:bitpocket/features/pull_requests/domain/jira_issues.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_key.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_summary.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_composer.dart';
 import 'package:bitpocket/features/pull_requests/presentation/comment_thread_card.dart';
 import 'package:bitpocket/features/pull_requests/presentation/pull_request_header.dart';
+import 'package:bitpocket/features/pull_requests/presentation/pull_request_row_status.dart';
 import 'package:bitpocket/features/pull_requests/presentation/status_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,82 +99,64 @@ class _DetailBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final activity = ref.watch(pullRequestActivityProvider(pullRequestKey));
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(Spacing.screenEdge),
       children: [
-        Text(pullRequest.title, style: theme.textTheme.headlineSmall),
+        Text(pullRequest.title, style: theme.textTheme.titleLarge),
         const SizedBox(height: Spacing.sm),
-        Wrap(
-          spacing: Spacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            PullRequestStateChip(pullRequest.state),
-            _BuildStatusButton(pullRequestKey),
-          ],
-        ),
-        const SizedBox(height: Spacing.md),
         Row(
           children: [
+            PullRequestStateLabel(pullRequest.state),
+            const SizedBox(width: Spacing.lg),
             Avatar(
               name: pullRequest.author.displayName,
               image: pullRequest.author.avatar,
-              size: 24,
+              size: 20,
             ),
             const SizedBox(width: Spacing.sm),
-            Expanded(
+            Flexible(
               child: ExcludeSemantics(
-                child: Text(pullRequest.author.displayName),
+                child: Text(
+                  pullRequest.author.displayName,
+                  style: muted,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: Spacing.sm),
+        const SizedBox(height: Spacing.xs),
         BranchPair(
           author: pullRequest.author.displayName,
           source: pullRequest.sourceBranch,
           destination: pullRequest.destinationBranch,
         ),
-        const SizedBox(height: Spacing.md),
-        FilesChangedRow(pullRequestKey),
-        if (pullRequest.jiraIssues.isNotEmpty) ...[
-          const SizedBox(height: Spacing.sm),
-          Wrap(
-            spacing: Spacing.sm,
-            children: [
-              for (final issue in pullRequest.jiraIssues)
-                ActionChip(
-                  avatar: const Icon(Icons.task_alt_rounded),
-                  label: Text(issue.key),
-                  onPressed: switch (issue.url) {
-                    final url? => () => unawaited(
-                      ref.read(linkLauncherProvider).open(url),
-                    ),
-                    null => null,
-                  },
-                ),
-            ],
-          ),
-        ],
+        const SizedBox(height: Spacing.lg),
+        Consumer(
+          builder: (context, ref, _) {
+            final buildStatus = ref.watch(
+              checkedBuildStatusProvider(pullRequestKey),
+            );
+            return PropertyRows([
+              FilesChangedRow(pullRequestKey),
+              if (buildStatus != BuildStatus.none)
+                _ChecksRow(pullRequestKey, status: buildStatus),
+              _ReviewersRow(pullRequest.reviewers),
+              if (pullRequest.jiraIssues.isNotEmpty)
+                _JiraRow(pullRequest.jiraIssues),
+            ]);
+          },
+        ),
         if (pullRequest.description.isNotEmpty) ...[
           const SizedBox(height: Spacing.lg),
           SelectionArea(child: MarkdownText(pullRequest.description)),
         ],
-        SectionHeader(l10n.reviewersTitle, inset: false),
-        if (pullRequest.reviewers.isEmpty) Text(l10n.noReviewers),
-        for (final reviewer in pullRequest.reviewers)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Avatar(
-              name: reviewer.user.displayName,
-              image: reviewer.user.avatar,
-              size: 32,
-            ),
-            title: Text(reviewer.user.displayName),
-            trailing: ReviewStateIcon(reviewer.state),
-          ),
         SectionHeader(l10n.commentsTitle, inset: false),
         _PullRequestComments(pullRequestKey),
         SectionHeader(l10n.activityTitle, inset: false),
@@ -192,18 +178,31 @@ class _DetailBody extends ConsumerWidget {
   }
 }
 
-class _BuildStatusButton extends ConsumerWidget {
-  const new(this.pullRequest);
+class _ChecksRow extends ConsumerWidget {
+  const new(this.pullRequest, {required this.status});
 
   final PullRequestKey pullRequest;
+  final BuildStatus status;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(checkedBuildStatusProvider(pullRequest));
-    if (status == BuildStatus.none) return const SizedBox.shrink();
-    return IconButton(
-      onPressed: () => unawaited(_showChecks(context, ref)),
-      icon: BuildStatusIcon(status),
+    final l10n = AppLocalizations.of(context);
+    return PropertyRow(
+      label: l10n.checksTitle,
+      value: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Spacing.xs,
+        children: [
+          ExcludeSemantics(child: BuildStatusIcon(status)),
+          Flexible(
+            child: Text(
+              buildStatusLabel(l10n, status) ?? '',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      onTap: () => unawaited(_showChecks(context, ref)),
     );
   }
 
@@ -272,6 +271,82 @@ class _BuildStatusButton extends ConsumerWidget {
   }
 }
 
+class _ReviewersRow extends ConsumerWidget {
+  const new(this.reviewers);
+
+  final List<Participant> reviewers;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final me = ref.watch(
+      sessionProvider.select((session) => session.value?.account.uuid),
+    );
+    if (reviewers.isEmpty) {
+      return PropertyRow(
+        label: l10n.reviewersTitle,
+        value: Text(l10n.noReviewers),
+      );
+    }
+    return PropertyRow(
+      label: l10n.reviewersTitle,
+      value: ReviewerFacepile([
+        ...reviewers.where((reviewer) => reviewer.userUuid == me),
+        ...reviewers.where((reviewer) => reviewer.userUuid != me),
+      ], me: me),
+      onTap: () => unawaited(_showReviewers(context)),
+    );
+  }
+
+  Future<void> _showReviewers(BuildContext context) => showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final reviewer in reviewers)
+            ListTile(
+              leading: Avatar(
+                name: reviewer.user.displayName,
+                image: reviewer.user.avatar,
+                size: 32,
+              ),
+              title: Text(reviewer.user.displayName),
+              trailing: ReviewStateIcon(reviewer.state),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _JiraRow extends ConsumerWidget {
+  const new(this.issues);
+
+  final List<JiraIssue> issues;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PropertyRow(
+    label: AppLocalizations.of(context).jiraTitle,
+    value: Wrap(
+      alignment: WrapAlignment.end,
+      children: [
+        for (final issue in issues)
+          TextButton(
+            onPressed: switch (issue.url) {
+              final url? => () => unawaited(
+                ref.read(linkLauncherProvider).open(url),
+              ),
+              null => null,
+            },
+            child: Text(issue.key),
+          ),
+      ],
+    ),
+  );
+}
+
 class _ActivityTile extends StatelessWidget {
   const new(this.entry);
 
@@ -280,17 +355,29 @@ class _ActivityTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(switch (entry) {
-        CommentActivity(:final actor) => l10n.activityCommented(actor),
-        ApprovalActivity(:final actor) => l10n.activityApproved(actor),
-        ChangesRequestedActivity(:final actor) => l10n.activityChangesRequested(
-          actor,
-        ),
-        UpdateActivity(:final actor) => l10n.activityUpdated(actor),
-      }),
-      subtitle: Text(formatRelativeTime(context, entry.date)),
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+      child: Row(
+        spacing: Spacing.md,
+        children: [
+          Expanded(
+            child: Text(switch (entry) {
+              CommentActivity(:final actor) => l10n.activityCommented(actor),
+              ApprovalActivity(:final actor) => l10n.activityApproved(actor),
+              ChangesRequestedActivity(:final actor) =>
+                l10n.activityChangesRequested(actor),
+              UpdateActivity(:final actor) => l10n.activityUpdated(actor),
+            }),
+          ),
+          Text(
+            formatRelativeTime(context, entry.date),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -320,52 +407,81 @@ class _ActionBar extends ConsumerWidget {
     final approved = myReview == ReviewState.approved;
     final changesRequested = myReview == ReviewState.changesRequested;
 
-    return BottomAppBar(
-      child: Row(
-        children: [
-          Expanded(
-            child: approved
-                ? FilledButton.tonal(
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(actions.unapprove()),
-                    child: _label(l10n.reviewApprovedNotice),
-                  )
-                : FilledButton(
-                    onPressed: busy ? null : () => unawaited(actions.approve()),
-                    child: _label(l10n.approve),
-                  ),
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.screenEdge,
+            vertical: Spacing.md,
           ),
-          const SizedBox(width: Spacing.sm),
-          Expanded(
-            child: changesRequested
-                ? FilledButton.tonal(
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(actions.removeChangeRequest()),
-                    child: _label(l10n.reviewChangesRequestedNotice),
-                  )
-                : OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(actions.requestChanges()),
-                    child: _label(l10n.requestChanges),
-                  ),
+          child: Row(
+            spacing: Spacing.sm,
+            children: [
+              Expanded(
+                child: OverflowBar(
+                  spacing: Spacing.sm,
+                  overflowSpacing: Spacing.sm,
+                  children: [
+                    if (approved)
+                      FilledButton.tonal(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.unapprove()),
+                        child: Text(l10n.reviewApprovedNotice),
+                      )
+                    else
+                      FilledButton(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.approve()),
+                        child: Text(l10n.approve),
+                      ),
+                    if (changesRequested)
+                      FilledButton.tonal(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.removeChangeRequest()),
+                        child: Text(l10n.reviewChangesRequestedNotice),
+                      )
+                    else
+                      OutlinedButton(
+                        style: _compact,
+                        onPressed: busy
+                            ? null
+                            : () => unawaited(actions.requestChanges()),
+                        child: Text(l10n.requestChanges),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.comment,
+                icon: const Icon(Icons.add_comment_rounded),
+                onPressed: busy || commenting
+                    ? null
+                    : () => unawaited(_comment(context, ref)),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: l10n.comment,
-            icon: const Icon(Icons.add_comment_rounded),
-            onPressed: busy || commenting
-                ? null
-                : () => unawaited(_comment(context, ref)),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  static Widget _label(String text) =>
-      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+  static const _compact = ButtonStyle(
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: Spacing.lg),
+    ),
+  );
 
   Future<void> _comment(BuildContext context, WidgetRef ref) async {
     final comments = ref.read(commentActionsProvider(pullRequestKey).notifier);
@@ -463,10 +579,13 @@ class _PullRequestComments extends ConsumerWidget {
           [] => [Text(l10n.noComments)],
           final general => [
             for (final thread in general)
-              CommentThreadCard(
-                thread: thread,
-                busy: busy,
-                onReply: () => unawaited(_reply(context, ref, thread)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+                child: CommentThreadView(
+                  thread: thread,
+                  busy: busy,
+                  onReply: () => unawaited(_reply(context, ref, thread)),
+                ),
               ),
           ],
         },
@@ -530,10 +649,10 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
           if (buildStatus != BuildStatus.none)
             const SizedBox(width: Spacing.sm),
           Expanded(
-            child: Text(
-              '${buildStatusLabel(l10n, buildStatus) ?? l10n.mergeNoBuilds} · '
-              '${l10n.mergeApprovals(widget.approvals)}',
-            ),
+            child: MetaLine([
+              Text(buildStatusLabel(l10n, buildStatus) ?? l10n.mergeNoBuilds),
+              Text(l10n.mergeApprovals(widget.approvals)),
+            ]),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_fonts.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/theme/status_colors.dart';
+import 'package:bitpocket/core/widgets/property_rows.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
 import 'package:bitpocket/features/pull_requests/domain/pull_request_detail.dart';
@@ -13,8 +14,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class PullRequestStateChip extends StatelessWidget {
+class PullRequestStateLabel extends StatelessWidget {
   const new(this.state, {super.key});
+
+  static const double _dotSize = 8;
 
   final PullRequestState state;
 
@@ -23,26 +26,25 @@ class PullRequestStateChip extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = StatusColors.of(context);
     final (label, color) = switch (state) {
-      PullRequestState.open => (l10n.stateOpen, colors.running),
+      PullRequestState.open => (l10n.stateOpen, colors.neutral),
       PullRequestState.merged => (l10n.stateMerged, colors.merged),
       PullRequestState.declined => (l10n.stateDeclined, colors.failure),
       PullRequestState.superseded => (l10n.stateSuperseded, colors.neutral),
     };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(Radii.small),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.sm,
-          vertical: Spacing.xs,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: Spacing.sm,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: const SizedBox.square(dimension: _dotSize),
         ),
-        child: Text(
+        Text(
           label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.w500),
         ),
-      ),
+      ],
     );
   }
 }
@@ -69,20 +71,20 @@ class BranchPair extends StatelessWidget {
         runSpacing: Spacing.xs,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          _BranchPill(source),
+          _BranchName(source),
           Icon(
             Icons.arrow_forward_rounded,
             size: 16,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          _BranchPill(destination),
+          _BranchName(destination),
         ],
       ),
     ),
   );
 }
 
-class _BranchPill extends StatelessWidget {
+class _BranchName extends StatelessWidget {
   const new(this.name);
 
   final String name;
@@ -90,21 +92,11 @@ class _BranchPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(Radii.small),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.sm,
-          vertical: Spacing.xs,
-        ),
-        child: Text(
-          name,
-          style: theme.textTheme.bodySmall?.merge(AppFonts.code),
-        ),
-      ),
+    return Text(
+      name,
+      style: theme.textTheme.bodySmall
+          ?.merge(AppFonts.code)
+          .copyWith(color: theme.colorScheme.onSurfaceVariant),
     );
   }
 }
@@ -124,40 +116,30 @@ class FilesChangedRow extends ConsumerWidget {
         .value;
     final added = files?.fold(0, (sum, file) => sum + file.linesAdded);
     final removed = files?.fold(0, (sum, file) => sum + file.linesRemoved);
-    return Tooltip(
-      message: l10n.viewChanges,
-      child: Card.filled(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          title: Text(l10n.filesChangedTitle),
-          subtitle: files == null
-              ? null
-              : Text.rich(
+    return PropertyRow(
+      label: l10n.filesChangedTitle,
+      value: files == null
+          ? const SizedBox.shrink()
+          : Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: l10n.filesChangedCount(files.length)),
                   TextSpan(
-                    children: [
-                      TextSpan(text: l10n.filesChangedCount(files.length)),
-                      TextSpan(
-                        text: '  +$added',
-                        style: TextStyle(color: status.success),
-                      ),
-                      TextSpan(
-                        text: '  \u2212$removed',
-                        style: TextStyle(color: status.failure),
-                      ),
-                    ],
+                    text: '  +$added',
+                    style: TextStyle(color: status.success),
                   ),
-                  style: theme.textTheme.bodySmall,
-                ),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () {
-            final (repository, id) = pullRequest;
-            unawaited(
-              context.push(PullRequestDiffRoute(repository, id).location),
-            );
-          },
-        ),
-      ),
+                  TextSpan(
+                    text: '  \u2212$removed',
+                    style: TextStyle(color: status.failure),
+                  ),
+                ],
+              ),
+              style: theme.textTheme.bodyMedium,
+            ),
+      onTap: () {
+        final (repository, id) = pullRequest;
+        unawaited(context.push(PullRequestDiffRoute(repository, id).location));
+      },
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/core/widgets/notice_card.dart';
 import 'package:bitpocket/features/inbox/application/inbox_controller.dart';
 import 'package:bitpocket/features/inbox/domain/inbox.dart';
@@ -26,6 +27,7 @@ class InboxScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navInbox)),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -35,6 +37,7 @@ class InboxScreen extends ConsumerWidget {
               Spacing.sm,
             ),
             child: SegmentedButton<InboxFilter>(
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(
                   value: InboxFilter.reviewing,
@@ -135,6 +138,8 @@ class _InboxList extends ConsumerWidget {
 class InboxTile extends ConsumerWidget {
   const new({required this.pullRequest, required this.isNew, super.key});
 
+  static const double _unreadInset = 12;
+
   final PullRequestSummary pullRequest;
   final bool isNew;
 
@@ -143,6 +148,7 @@ class InboxTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return ListTile(
       leading: Stack(
+        alignment: AlignmentDirectional.centerStart,
         clipBehavior: Clip.none,
         children: [
           Avatar(
@@ -151,11 +157,10 @@ class InboxTile extends ConsumerWidget {
           ),
           if (isNew)
             PositionedDirectional(
-              top: -2,
-              end: -2,
+              start: -_unreadInset,
               child: Semantics(
                 label: l10n.inboxNewItem,
-                child: const Badge(smallSize: 10),
+                child: const _UnreadDot(),
               ),
             ),
         ],
@@ -168,15 +173,39 @@ class InboxTile extends ConsumerWidget {
           ),
         );
       },
-      title: Text(pullRequest.title),
-      subtitle: Text(
-        l10n.inboxItemSubtitle(
+      title: Text(
+        pullRequest.title,
+        style: isNew ? const TextStyle(fontWeight: FontWeight.w600) : null,
+      ),
+      subtitle: Semantics(
+        label: l10n.inboxItemSpokenSummary(
           pullRequest.repository.fullName,
           pullRequest.id,
           pullRequest.author.displayName,
+        ),
+        child: ExcludeSemantics(
+          child: MetaLine([
+            IdText(pullRequest.repository.fullName),
+            IdText(l10n.pullRequestNumber(pullRequest.id)),
+          ]),
         ),
       ),
       trailing: PullRequestRowStatus(pullRequest),
     );
   }
+}
+
+class _UnreadDot extends StatelessWidget {
+  const new();
+
+  static const double _size = 7;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.primary,
+      shape: BoxShape.circle,
+    ),
+    child: const SizedBox.square(dimension: _size),
+  );
 }

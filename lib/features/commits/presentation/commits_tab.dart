@@ -8,6 +8,7 @@ import 'package:bitpocket/core/routing/app_routes.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
 import 'package:bitpocket/core/widgets/async_value_view.dart';
 import 'package:bitpocket/core/widgets/inline_state.dart';
+import 'package:bitpocket/core/widgets/meta_line.dart';
 import 'package:bitpocket/features/commits/application/commits_providers.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,13 +85,11 @@ class CommitTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     title: Text(commit.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-    subtitle: Text(
-      AppLocalizations.of(context).commitByline(
-        commit.author,
-        formatRelativeTime(context, commit.date),
-        commit.shortHash,
-      ),
-    ),
+    subtitle: MetaLine([
+      Text(commit.author),
+      Text(formatRelativeTime(context, commit.date)),
+      IdText(commit.shortHash),
+    ]),
     onTap: () =>
         unawaited(context.push(CommitRoute(repository, commit.hash).location)),
   );
