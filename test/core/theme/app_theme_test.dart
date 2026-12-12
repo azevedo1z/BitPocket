@@ -3,20 +3,82 @@ import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+double contrast(Color a, Color b) {
+  final (lighter, darker) = a.computeLuminance() > b.computeLuminance()
+      ? (a.computeLuminance(), b.computeLuminance())
+      : (b.computeLuminance(), a.computeLuminance());
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+bool isNeutral(Color color) {
+  final channels = [color.r, color.g, color.b];
+  final spread =
+      channels.reduce((a, b) => a > b ? a : b) -
+      channels.reduce((a, b) => a < b ? a : b);
+  return spread * 255 <= 4;
+}
+
 void main() {
-  test('the scheme comes from the brand blue', () {
-    expect(
-      AppTheme.light.colorScheme,
-      ColorScheme.fromSeed(
-        seedColor: AppTheme.brand,
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      ),
-    );
+  final themes = {'light': AppTheme.light, 'dark': AppTheme.dark};
+
+  test('the light primary is the brand blue', () {
+    expect(AppTheme.light.colorScheme.primary, AppTheme.brand);
   });
 
   test('the dark theme is dark', () {
     expect(AppTheme.dark.colorScheme.brightness, Brightness.dark);
   });
+
+  for (final MapEntry(key: name, value: theme) in themes.entries) {
+    group('$name theme', () {
+      final scheme = theme.colorScheme;
+
+      test('surfaces are neutral gray, not tinted by the brand', () {
+        for (final surface in [
+          scheme.surface,
+          scheme.surfaceContainerLow,
+          scheme.surfaceContainer,
+          scheme.surfaceContainerHigh,
+          scheme.surfaceContainerHighest,
+          scheme.outlineVariant,
+        ]) {
+          expect(isNeutral(surface), isTrue, reason: '$surface');
+        }
+      });
+
+      test('text reaches WCAG AA contrast (4.5:1)', () {
+        for (final (text, background) in [
+          (scheme.onSurface, scheme.surface),
+          (scheme.onSurfaceVariant, scheme.surface),
+          (scheme.onSurfaceVariant, scheme.surfaceContainerLow),
+          (scheme.onPrimary, scheme.primary),
+          (scheme.primary, scheme.surface),
+        ]) {
+          expect(
+            contrast(text, background),
+            greaterThanOrEqualTo(4.5),
+            reason: '$text on $background',
+          );
+        }
+      });
+
+      test('bars stay flat and do not change color on scroll', () {
+        expect(theme.appBarTheme.scrolledUnderElevation, 0);
+        expect(theme.appBarTheme.backgroundColor, scheme.surface);
+        expect(theme.navigationBarTheme.height, 64);
+        expect(theme.navigationBarTheme.backgroundColor, scheme.surface);
+        expect(theme.navigationBarTheme.indicatorColor, Colors.transparent);
+      });
+
+      test('cards are flat with a hairline border', () {
+        expect(theme.cardTheme.elevation, 0);
+        expect(
+          (theme.cardTheme.shape! as RoundedRectangleBorder).side.color,
+          scheme.outlineVariant,
+        );
+      });
+    });
+  }
 
   test('status colors are fixed per brightness', () {
     expect(AppTheme.light.extension<StatusColors>(), StatusColors.light);

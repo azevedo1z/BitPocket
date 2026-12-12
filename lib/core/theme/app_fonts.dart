@@ -11,7 +11,10 @@ abstract final class AppFonts {
     fontFeatures: [FontFeature.disable('liga'), FontFeature.disable('calt')],
   );
 
-  static const wordmark = TextStyle(fontFamily: displayFamily);
+  static const wordmark = TextStyle(
+    fontFamily: displayFamily,
+    fontWeight: FontWeight.w400,
+  );
 }
 
 void registerFontLicenses() => LicenseRegistry.addLicense(_fontLicenses);

@@ -48,7 +48,7 @@ class CommentThreadCard extends StatelessWidget {
               Text(
                 l10n.earlierRevision,
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.tertiary,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             if (resolved)

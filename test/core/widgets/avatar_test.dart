@@ -23,6 +23,14 @@ void main() {
     }
   });
 
+  test(
+    'the color comes from the name alone, so it is the same on every run',
+    () {
+      expect(Avatar.paletteIndexOf('Ana Author'), 1);
+      expect(Avatar.paletteIndexOf('Rui Lima'), 3);
+    },
+  );
+
   testWidgets('without a picture it shows the initials', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Avatar(name: 'Ana Author')),

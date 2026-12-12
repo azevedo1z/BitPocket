@@ -23,7 +23,7 @@ class SectionHeader extends StatelessWidget {
         child: Text(
           title,
           style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),
