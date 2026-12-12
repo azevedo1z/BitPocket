@@ -103,7 +103,6 @@ class _DetailBody extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final activity = ref.watch(pullRequestActivityProvider(pullRequestKey));
-    final buildStatus = ref.watch(checkedBuildStatusProvider(pullRequestKey));
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -139,14 +138,21 @@ class _DetailBody extends ConsumerWidget {
           destination: pullRequest.destinationBranch,
         ),
         const SizedBox(height: Spacing.lg),
-        PropertyRows([
-          FilesChangedRow(pullRequestKey),
-          if (buildStatus != BuildStatus.none)
-            _ChecksRow(pullRequestKey, status: buildStatus),
-          _ReviewersRow(pullRequest.reviewers),
-          if (pullRequest.jiraIssues.isNotEmpty)
-            _JiraRow(pullRequest.jiraIssues),
-        ]),
+        Consumer(
+          builder: (context, ref, _) {
+            final buildStatus = ref.watch(
+              checkedBuildStatusProvider(pullRequestKey),
+            );
+            return PropertyRows([
+              FilesChangedRow(pullRequestKey),
+              if (buildStatus != BuildStatus.none)
+                _ChecksRow(pullRequestKey, status: buildStatus),
+              _ReviewersRow(pullRequest.reviewers),
+              if (pullRequest.jiraIssues.isNotEmpty)
+                _JiraRow(pullRequest.jiraIssues),
+            ]);
+          },
+        ),
         if (pullRequest.description.isNotEmpty) ...[
           const SizedBox(height: Spacing.lg),
           SelectionArea(child: MarkdownText(pullRequest.description)),

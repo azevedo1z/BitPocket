@@ -1,5 +1,6 @@
 import 'package:bitpocket/core/theme/app_theme.dart';
 import 'package:bitpocket/core/theme/app_tokens.dart';
+import 'package:bitpocket/core/theme/avatar_colors.dart';
 import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,10 +100,27 @@ void main() {
     });
   }
 
-  test('status colors are fixed per brightness', () {
+  test('status and avatar colors are fixed per brightness', () {
     expect(AppTheme.light.extension<StatusColors>(), StatusColors.light);
     expect(AppTheme.dark.extension<StatusColors>(), StatusColors.dark);
+    expect(AppTheme.light.extension<AvatarColors>(), AvatarColors.light);
+    expect(AppTheme.dark.extension<AvatarColors>(), AvatarColors.dark);
   });
+
+  for (final MapEntry(key: name, value: palette) in {
+    'light': AvatarColors.light,
+    'dark': AvatarColors.dark,
+  }.entries) {
+    test('$name avatar initials reach WCAG AA contrast on their fill', () {
+      for (final (background, foreground) in palette.pairs) {
+        expect(
+          contrast(foreground, background),
+          greaterThanOrEqualTo(4.5),
+          reason: '$foreground on $background',
+        );
+      }
+    });
+  }
 
   test('list rows are compact, buttons keep a full-size touch target', () {
     final theme = AppTheme.light;

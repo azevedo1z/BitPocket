@@ -153,8 +153,8 @@
       }
     }
   },
-  "inboxItemSubtitle": "{repository} #{id} by {author}",
-  "@inboxItemSubtitle": {
+  "inboxItemSpokenSummary": "{repository} #{id} by {author}",
+  "@inboxItemSpokenSummary": {
     "placeholders": {
       "repository": {
         "type": "String"

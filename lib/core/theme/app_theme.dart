@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/theme/app_tokens.dart';
+import 'package:bitpocket/core/theme/avatar_colors.dart';
 import 'package:bitpocket/core/theme/status_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,9 +12,17 @@ abstract final class AppTheme {
     borderRadius: BorderRadius.all(Radius.circular(Radii.small)),
   );
 
-  static final ThemeData light = _build(_lightScheme, StatusColors.light);
+  static final ThemeData light = _build(
+    _lightScheme,
+    StatusColors.light,
+    AvatarColors.light,
+  );
 
-  static final ThemeData dark = _build(_darkScheme, StatusColors.dark);
+  static final ThemeData dark = _build(
+    _darkScheme,
+    StatusColors.dark,
+    AvatarColors.dark,
+  );
 
   static final ColorScheme _lightScheme = _seeded(Brightness.light).copyWith(
     primary: brand,
@@ -65,7 +74,11 @@ abstract final class AppTheme {
     dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
 
-  static ThemeData _build(ColorScheme scheme, StatusColors status) => ThemeData(
+  static ThemeData _build(
+    ColorScheme scheme,
+    StatusColors status,
+    AvatarColors avatars,
+  ) => ThemeData(
     colorScheme: scheme,
     textTheme: const TextTheme(
       titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
@@ -146,7 +159,7 @@ abstract final class AppTheme {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: _shape),
     ),
-    extensions: [status],
+    extensions: [status, avatars],
   );
 
   static Color _navigationColor(ColorScheme scheme, Set<WidgetState> states) =>

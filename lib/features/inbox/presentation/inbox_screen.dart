@@ -178,7 +178,7 @@ class InboxTile extends ConsumerWidget {
         style: isNew ? const TextStyle(fontWeight: FontWeight.w600) : null,
       ),
       subtitle: Semantics(
-        label: l10n.inboxItemSubtitle(
+        label: l10n.inboxItemSpokenSummary(
           pullRequest.repository.fullName,
           pullRequest.id,
           pullRequest.author.displayName,

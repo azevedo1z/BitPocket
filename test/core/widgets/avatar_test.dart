@@ -1,4 +1,5 @@
 import 'package:bitpocket/core/http/link_dtos.dart';
+import 'package:bitpocket/core/theme/avatar_colors.dart';
 import 'package:bitpocket/core/widgets/avatar.dart';
 import 'package:bitpocket/features/pull_requests/data/pull_request_dtos.dart';
 import 'package:bitpocket/features/repositories/data/repository_dtos.dart';
@@ -26,8 +27,14 @@ void main() {
   test(
     'the color comes from the name alone, so it is the same on every run',
     () {
-      expect(Avatar.paletteIndexOf('Ana Author'), 1);
-      expect(Avatar.paletteIndexOf('Rui Lima'), 3);
+      expect(
+        AvatarColors.light.forName('Ana Author'),
+        AvatarColors.light.pairs[1],
+      );
+      expect(
+        AvatarColors.light.forName('Rui Lima'),
+        AvatarColors.light.pairs[3],
+      );
     },
   );
 

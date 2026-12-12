@@ -54,7 +54,7 @@
   "inboxMineEmpty": "Você não tem pull requests abertos.",
   "inboxPinnedOnly": "Você tem mais de {cap} repositórios, então Revisando cobre apenas os repositórios fixados.",
   "loadFailures": "Não foi possível carregar: {sources}",
-  "inboxItemSubtitle": "{repository} #{id} de {author}",
+  "inboxItemSpokenSummary": "{repository} #{id} de {author}",
   "inboxNewItem": "Atualizado desde sua última visita",
   "reviewApproved": "Você aprovou",
   "reviewChangesRequested": "Você pediu alterações",
