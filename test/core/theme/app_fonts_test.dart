@@ -12,6 +12,7 @@ void main() {
         .expand((license) => license.packages)
         .toSet();
 
-    expect(packages, containsAll(['JetBrains Mono', 'Press Start 2P']));
+    expect(packages, contains('JetBrains Mono'));
+    expect(packages, isNot(contains('Press Start 2P')));
   });
 }

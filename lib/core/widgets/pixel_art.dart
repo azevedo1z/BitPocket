@@ -136,38 +136,41 @@ class PixelArt extends StatelessWidget {
 }
 
 class BrandMark extends StatelessWidget {
-  const new({this.size = 96, super.key}) : _boxed = true;
+  const new({this.size = 96, super.key});
 
-  const new plain({this.size = 96, super.key}) : _boxed = false;
-
-  static const _palette = {
+  static const Map<String, Color> _palette = {
     'b': Color(0xFFFFFFFF),
-    'l': Color(0xFFA9C6FF),
-    'w': Color(0xFFDCE8FF),
+    'l': AppTheme.brand,
+    'w': Color(0xFFFFFFFF),
   };
 
+  static const _lightTile = [Color(0xFFC6CDDA), Color(0xFF7A869B)];
+
+  static const _darkTile = [Color(0xFF373D49), Color(0xFF1F232A)];
+
   final double size;
-  final bool _boxed;
 
   @override
   Widget build(BuildContext context) {
-    final bucket = CustomPaint(
-      size: Size.square(_boxed ? size * 0.7 : size),
-      painter: _PixelPainter(PixelArtwork.bucket.rows, _palette),
-    );
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return ExcludeSemantics(
-      child: _boxed
-          ? Container(
-              width: size,
-              height: size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppTheme.brand,
-                borderRadius: BorderRadius.circular(size * 0.22),
-              ),
-              child: bucket,
-            )
-          : bucket,
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: dark ? _darkTile : _lightTile,
+          ),
+          borderRadius: BorderRadius.circular(size * 0.22),
+        ),
+        child: CustomPaint(
+          size: Size.square(size * 0.7),
+          painter: _PixelPainter(PixelArtwork.bucket.rows, _palette),
+        ),
+      ),
     );
   }
 }

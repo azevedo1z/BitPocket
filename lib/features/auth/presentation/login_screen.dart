@@ -100,7 +100,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Text(
                   l10n.appTitle,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.merge(AppFonts.wordmark),
+                  style: theme.textTheme.titleLarge,
                 ),
               ),
               const SizedBox(height: Spacing.xxl),
