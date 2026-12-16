@@ -11,7 +11,7 @@ import 'package:bitpocket/features/commits/application/commits_providers.dart';
 import 'package:bitpocket/features/commits/domain/commit.dart';
 import 'package:bitpocket/features/pull_requests/application/diff_providers.dart';
 import 'package:bitpocket/features/pull_requests/domain/diff_source.dart';
-import 'package:bitpocket/features/pull_requests/presentation/diff_screen.dart';
+import 'package:bitpocket/features/pull_requests/presentation/diff_file_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
