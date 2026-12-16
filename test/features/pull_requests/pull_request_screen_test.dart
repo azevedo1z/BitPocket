@@ -165,6 +165,13 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byType(ExcludeSemantics),
+        matching: find.text('Ana Author'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Open'), findsOneWidget);
     expect(find.text('Files changed'), findsOneWidget);
     expect(
